@@ -5,6 +5,7 @@ import com.kitlisto.providers.FileStorage;
 import com.kitlisto.providers.PaymentProvider;
 import com.kitlisto.providers.SubscriptionProvider;
 import com.kitlisto.providers.WhatsAppLinkGenerator;
+import com.kitlisto.testsupport.PostgresTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,9 +14,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -46,11 +44,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Limite conocido: no intercepta resoluciones DNS ni trafico de librerias nativas; el bloqueo de egress
  * en CI (docs/product/10_datos_ficticios_simulacion.md) sigue siendo recomendable.
  */
-@Testcontainers
 class NoExternalCallsIT {
 
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
     private ProxySelector original;
     private final List<URI> attempts = new CopyOnWriteArrayList<>();
@@ -81,7 +76,7 @@ class NoExternalCallsIT {
      * propia direccion al cerrar el puerto (desbloqueo del acceptor), y eso no es trafico externo.
      */
     private Set<String> allowedHosts() throws Exception {
-        Set<String> allowed = new java.util.HashSet<>(List.of("localhost", "127.0.0.1", "::1", POSTGRES.getHost()));
+        Set<String> allowed = new java.util.HashSet<>(List.of("localhost", "127.0.0.1", "::1", PostgresTestSupport.host()));
         java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface.getNetworkInterfaces();
         while (interfaces != null && interfaces.hasMoreElements()) {
             interfaces.nextElement().getInetAddresses().asIterator().forEachRemaining(address -> {
@@ -123,10 +118,7 @@ class NoExternalCallsIT {
         try (ConfigurableApplicationContext context = new SpringApplicationBuilder(KitListoApplication.class)
                 .web(WebApplicationType.SERVLET)
                 .profiles(profile)
-                .run("--server.port=0",
-                        "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
-                        "--spring.datasource.username=" + POSTGRES.getUsername(),
-                        "--spring.datasource.password=" + POSTGRES.getPassword())) {
+                .run(PostgresTestSupport.argumentArray())) {
 
             context.getBean(PaymentProvider.class).charge(new PaymentProvider.Request(
                     UUID.randomUUID(), new BigDecimal("1000.00"), "ARS", "sin-red-" + profile));

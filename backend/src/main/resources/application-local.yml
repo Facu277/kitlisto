@@ -2,6 +2,13 @@
 server:
   # Solo loopback: la API de desarrollo no debe quedar expuesta a la red local.
   address: 127.0.0.1
+kitlisto:
+  audit:
+    # Valor de desarrollo, no es un secreto real.
+    hmac-key: ${KITLISTO_AUDIT_HMAC_KEY:local-dev-only-audit-hmac-key-0123456789abcdef}
+springdoc:
+  api-docs:
+    enabled: true
 logging:
   level:
     com.kitlisto: DEBUG

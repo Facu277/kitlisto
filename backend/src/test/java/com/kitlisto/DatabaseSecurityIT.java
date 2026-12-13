@@ -1,0 +1,550 @@
+package com.kitlisto;
+
+import com.kitlisto.testsupport.AbstractApiIT;
+import com.kitlisto.testsupport.DbConnections;
+import com.kitlisto.testsupport.TestData;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+import static com.kitlisto.testsupport.DbConnections.count;
+import static com.kitlisto.testsupport.DbConnections.execute;
+import static com.kitlisto.testsupport.DbConnections.update;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Defensa en profundidad en la base de datos, conectando DIRECTAMENTE con los roles reales: kitlisto_app (runtime) y
+ * kitlisto_migrator (duenio/Flyway). La aplicacion no participa: si el backend tuviera un bug de autorizacion, estas
+ * garantias son las que quedan.
+ */
+class DatabaseSecurityIT extends AbstractApiIT {
+
+    private static final String INSUFFICIENT_PRIVILEGE = "42501";
+
+    /** Ejecuta la sentencia y exige que PostgreSQL la rechace con insufficient_privilege (permisos o RLS). */
+    private static void assertDenied(Connection c, String sql) {
+        assertThatThrownBy(() -> execute(c, sql)).as(sql)
+                .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).as(sql + " -> " + e.getMessage())
+                        .isEqualTo(INSUFFICIENT_PRIVILEGE));
+    }
+
+    private void insertAuditRow(UUID id, UUID tenantId) {
+        admin.update("INSERT INTO audit_log (id, tenant_id, actor_type, action, outcome, data_origin) "
+                + "VALUES (?, ?, 'SYSTEM', 'QA_FIXTURE', 'SUCCESS', 'synthetic')", id, tenantId);
+    }
+
+    // ------------------------------------------------------------------ atributos de los roles
+
+    @Test
+    void runtimeAndMigratorRolesAreNotPrivileged() {
+        List<Map<String, Object>> roles = admin.queryForList("""
+                SELECT rolname, rolsuper, rolbypassrls, rolcreatedb, rolcreaterole, rolreplication, rolcanlogin
+                  FROM pg_roles WHERE rolname IN ('kitlisto_app', 'kitlisto_migrator')""");
+        assertThat(roles).hasSize(2);
+        assertThat(roles).allSatisfy(role -> {
+            assertThat(role.get("rolsuper")).as("%s superuser", role.get("rolname")).isEqualTo(false);
+            assertThat(role.get("rolbypassrls")).as("%s bypassrls", role.get("rolname")).isEqualTo(false);
+            assertThat(role.get("rolcreatedb")).as("%s createdb", role.get("rolname")).isEqualTo(false);
+            assertThat(role.get("rolcreaterole")).as("%s createrole", role.get("rolname")).isEqualTo(false);
+            assertThat(role.get("rolreplication")).as("%s replication", role.get("rolname")).isEqualTo(false);
+        });
+    }
+
+    @Test
+    void theRuntimeRoleOwnsNothingAndCannotCreateObjects() {
+        assertThat(admin.queryForObject("SELECT count(*) FROM pg_class c JOIN pg_roles r ON r.oid = c.relowner "
+                + "WHERE r.rolname = 'kitlisto_app'", Integer.class)).as("objetos propios de kitlisto_app").isZero();
+        assertThat(admin.queryForList("SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public'", String.class))
+                .containsExactly("kitlisto_migrator");
+        assertThat(admin.queryForObject("SELECT has_schema_privilege('kitlisto_app', 'public', 'CREATE')", Boolean.class))
+                .isFalse();
+        assertThat(admin.queryForObject("SELECT has_database_privilege('kitlisto_app', current_database(), 'CREATE')",
+                Boolean.class)).isFalse();
+    }
+
+    // ------------------------------------------------------------------ RLS fail-closed y aislamiento
+
+    @Test
+    void everyTenantTableHasEnabledAndForcedRlsWithPolicies() {
+        List<Map<String, Object>> tables = admin.queryForList("""
+                SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
+                       (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.relname) AS policies
+                  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                 WHERE n.nspname = 'public' AND c.relkind = 'r'
+                   AND (c.relname IN ('tenant', 'tenant_membership')
+                        OR EXISTS (SELECT 1 FROM pg_attribute a
+                                    WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped))""");
+        assertThat(tables).extracting(t -> t.get("relname").toString())
+                .contains("tenant", "tenant_membership", "product", "audit_log");
+        assertThat(tables).allSatisfy(t -> {
+            assertThat(t.get("relrowsecurity")).as("ENABLE RLS en %s", t.get("relname")).isEqualTo(true);
+            assertThat(t.get("relforcerowsecurity")).as("FORCE RLS en %s", t.get("relname")).isEqualTo(true);
+            assertThat(((Number) t.get("policies")).intValue()).as("politicas de %s", t.get("relname")).isPositive();
+        });
+    }
+
+    @Test
+    void withoutTenantContextTheRuntimeRoleSeesAndWritesNothing() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        data.createProduct(a.tenantId(), "QA-" + UUID.randomUUID(), "Existe");
+        insertAuditRow(UUID.randomUUID(), a.tenantId());
+
+        try (Connection c = DbConnections.app()) {
+            assertThat(count(c, "SELECT count(*) FROM product")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM tenant")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM tenant_membership")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM audit_log")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM product WHERE tenant_id = ?", a.tenantId()))
+                    .as("ni siquiera filtrando por el tenant").isZero();
+            assertThat(update(c, "UPDATE product SET name = 'x'")).as("UPDATE sin contexto").isZero();
+            assertDenied(c, "INSERT INTO product (tenant_id, sku, name, price, data_origin) VALUES ('"
+                    + a.tenantId() + "', 'X', 'X', 1, 'synthetic')");
+            assertDenied(c, "INSERT INTO audit_log (tenant_id, actor_type, action, outcome, data_origin) VALUES ('"
+                    + a.tenantId() + "', 'SYSTEM', 'X', 'SUCCESS', 'synthetic')");
+            assertDenied(c, "INSERT INTO tenant_membership (tenant_id, user_id, role, data_origin) VALUES ('"
+                    + a.tenantId() + "', '" + a.owner().id() + "', 'BOOKSTORE_STAFF', 'synthetic')");
+        }
+    }
+
+    @Test
+    void emptyTenantSettingIsTreatedAsNoTenant() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        data.createProduct(a.tenantId(), "QA-" + UUID.randomUUID(), "Existe");
+
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, null, null); // set_config con cadena vacia
+            assertThat(count(c, "SELECT count(*) FROM product")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM tenant")).isZero();
+        }
+    }
+
+    @Test
+    void tenantAContextCannotReadUpdateDeleteOrInsertIntoTenantB() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        TestData.Bookstore b = data.createBookstore();
+        UUID productA = data.createProduct(a.tenantId(), "QA-A-" + UUID.randomUUID(), "De A");
+        UUID productB = data.createProduct(b.tenantId(), "QA-B-" + UUID.randomUUID(), "De B");
+        String snapshotB = admin.queryForObject("SELECT to_jsonb(p)::text FROM product p WHERE id = ?", String.class, productB);
+
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, a.tenantId(), a.owner().id());
+
+            // Lectura
+            assertThat(count(c, "SELECT count(*) FROM product")).isEqualTo(1);
+            assertThat(count(c, "SELECT count(*) FROM product WHERE id = ?", productB)).isZero();
+            assertThat(count(c, "SELECT count(*) FROM tenant WHERE id = ?", b.tenantId())).isZero();
+            assertThat(count(c, "SELECT count(*) FROM tenant_membership WHERE tenant_id = ?", b.tenantId())).isZero();
+
+            // UPDATE: 0 filas afectadas (no error) sobre el tenant ajeno
+            assertThat(update(c, "UPDATE product SET name = 'Hackeado' WHERE id = ?", productB))
+                    .as("UPDATE por id de otro tenant").isEqualTo(0);
+            assertThat(update(c, "UPDATE product SET name = 'Hackeado' WHERE tenant_id = ?", b.tenantId()))
+                    .as("UPDATE por tenant_id ajeno").isEqualTo(0);
+            assertThat(update(c, "UPDATE product SET price = 1")).as("UPDATE masivo: solo la fila propia").isEqualTo(1);
+            assertThat(update(c, "UPDATE tenant SET name = 'Hackeado' WHERE id = ?", b.tenantId())).isEqualTo(0);
+            assertThat(update(c, "UPDATE tenant_membership SET role = 'BOOKSTORE_STAFF' WHERE tenant_id = ?", b.tenantId()))
+                    .isEqualTo(0);
+
+            // DELETE de membresias (permitido por GRANT) tampoco alcanza al otro tenant
+            assertThat(update(c, "DELETE FROM tenant_membership WHERE tenant_id = ?", b.tenantId())).isEqualTo(0);
+
+            // Mover una fila propia al otro tenant viola WITH CHECK
+            assertThatThrownBy(() -> update(c, "UPDATE product SET tenant_id = ? WHERE id = ?", b.tenantId(), productA))
+                    .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE));
+
+            // INSERT con tenant ajeno falla; con el propio funciona
+            assertThatThrownBy(() -> update(c, "INSERT INTO product (tenant_id, sku, name, price, data_origin) "
+                    + "VALUES (?, 'CRUCE', 'X', 1, 'synthetic')", b.tenantId()))
+                    .isInstanceOfSatisfying(SQLException.class, e -> {
+                        assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE);
+                        assertThat(e.getMessage()).contains("row-level security");
+                    });
+            assertThat(update(c, "INSERT INTO product (tenant_id, sku, name, price, data_origin) "
+                    + "VALUES (?, 'PROPIO', 'X', 1, 'synthetic')", a.tenantId())).isEqualTo(1);
+            assertThatThrownBy(() -> update(c, "INSERT INTO audit_log (tenant_id, actor_type, action, outcome, data_origin) "
+                    + "VALUES (?, 'SYSTEM', 'X', 'SUCCESS', 'synthetic')", b.tenantId()))
+                    .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE));
+            assertThatThrownBy(() -> update(c, "INSERT INTO tenant_membership (tenant_id, user_id, role, data_origin) "
+                    + "VALUES (?, ?, 'BOOKSTORE_STAFF', 'synthetic')", b.tenantId(), a.staff().id()))
+                    .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE));
+        }
+
+        // El tenant B quedo exactamente igual (verificado como superusuario, fuera de RLS)
+        assertThat(admin.queryForObject("SELECT to_jsonb(p)::text FROM product p WHERE id = ?", String.class, productB))
+                .isEqualTo(snapshotB);
+        assertThat(admin.queryForObject("SELECT name FROM tenant WHERE id = ?", String.class, b.tenantId()))
+                .startsWith("Libreria Test");
+        assertThat(admin.queryForObject("SELECT count(*) FROM tenant_membership WHERE tenant_id = ?", Integer.class,
+                b.tenantId())).isEqualTo(2);
+        assertThat(admin.queryForObject("SELECT count(*) FROM product WHERE sku = 'CRUCE'", Integer.class)).isZero();
+    }
+
+    @Test
+    void userContextWithoutTenantOnlyListsOwnMembershipAndItsTenant() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        TestData.Bookstore b = data.createBookstore();
+        data.createProduct(a.tenantId(), "QA-" + UUID.randomUUID(), "De A");
+
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, null, a.staff().id());
+            assertThat(count(c, "SELECT count(*) FROM tenant_membership")).as("solo la propia").isEqualTo(1);
+            assertThat(count(c, "SELECT count(*) FROM tenant WHERE id = ?", a.tenantId())).isEqualTo(1);
+            assertThat(count(c, "SELECT count(*) FROM tenant WHERE id = ?", b.tenantId())).isZero();
+            assertThat(count(c, "SELECT count(*) FROM product")).as("el usuario sin tenant activo no ve catalogo").isZero();
+            assertThat(count(c, "SELECT count(*) FROM audit_log")).isZero();
+            assertThat(update(c, "UPDATE tenant_membership SET role = 'BOOKSTORE_OWNER'"))
+                    .as("sin tenant activo no se puede escribir membresias").isZero();
+        }
+    }
+
+    // ------------------------------------------------------------------ permisos de tabla (GRANT)
+
+    @Test
+    void productCannotBeDeletedOrTruncatedByTheRuntimeRole() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID product = data.createProduct(a.tenantId(), "QA-" + UUID.randomUUID(), "Intocable");
+
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, a.tenantId(), a.owner().id());
+            assertDenied(c, "DELETE FROM product");
+            assertDenied(c, "DELETE FROM product WHERE id = '" + product + "'");
+            assertDenied(c, "TRUNCATE product");
+            assertDenied(c, "TRUNCATE product CASCADE");
+        }
+        assertThat(admin.queryForObject("SELECT count(*) FROM product WHERE id = ?", Integer.class, product)).isEqualTo(1);
+    }
+
+    @Test
+    void auditLogIsAppendOnlyForTheRuntimeRole() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID auditId = UUID.randomUUID();
+        insertAuditRow(auditId, a.tenantId());
+
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, a.tenantId(), a.owner().id());
+            assertThat(count(c, "SELECT count(*) FROM audit_log WHERE id = ?", auditId)).as("puede leer lo propio").isEqualTo(1);
+            assertThat(update(c, "INSERT INTO audit_log (tenant_id, actor_type, action, outcome, data_origin) "
+                    + "VALUES (?, 'SYSTEM', 'QA_APPEND', 'SUCCESS', 'synthetic')", a.tenantId())).as("puede agregar").isEqualTo(1);
+            assertDenied(c, "UPDATE audit_log SET action = 'MODIFICADO'");
+            assertDenied(c, "UPDATE audit_log SET action = 'MODIFICADO' WHERE id = '" + auditId + "'");
+            assertDenied(c, "DELETE FROM audit_log");
+            assertDenied(c, "DELETE FROM audit_log WHERE id = '" + auditId + "'");
+            assertDenied(c, "TRUNCATE audit_log");
+        }
+        assertThat(admin.queryForObject("SELECT action FROM audit_log WHERE id = ?", String.class, auditId))
+                .isEqualTo("QA_FIXTURE");
+    }
+
+    @Test
+    void otherSensitiveTablesCannotBeDeletedByTheRuntimeRole() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, a.tenantId(), a.owner().id());
+            assertDenied(c, "DELETE FROM app_user");
+            assertDenied(c, "DELETE FROM tenant");
+            assertDenied(c, "TRUNCATE app_user CASCADE");
+            assertDenied(c, "TRUNCATE tenant CASCADE");
+            assertDenied(c, "TRUNCATE tenant_membership");
+        }
+        assertThat(admin.queryForObject("SELECT count(*) FROM tenant WHERE id = ?", Integer.class, a.tenantId())).isEqualTo(1);
+    }
+
+    @Test
+    void flywayHistoryIsInaccessibleToTheRuntimeRole() throws Exception {
+        try (Connection c = DbConnections.app()) {
+            assertDenied(c, "SELECT * FROM flyway_schema_history");
+            assertDenied(c, "SELECT count(*) FROM flyway_schema_history");
+            assertDenied(c, "INSERT INTO flyway_schema_history (installed_rank, description, type, script, checksum, "
+                    + "installed_by, execution_time, success) VALUES (999, 'x', 'SQL', 'x', 0, 'x', 0, true)");
+            assertDenied(c, "UPDATE flyway_schema_history SET success = false");
+            assertDenied(c, "DELETE FROM flyway_schema_history");
+        }
+        assertThat(admin.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class))
+                .isGreaterThanOrEqualTo(4);
+    }
+
+    @Test
+    void theRuntimeRoleCannotRunDdlOrWeakenTheSecurityModel() throws Exception {
+        int policiesBefore = admin.queryForObject("SELECT count(*) FROM pg_policies", Integer.class);
+        List<String> statements = List.of(
+                "CREATE TABLE qa_should_not_exist (id int)",
+                "CREATE TABLE public.qa_should_not_exist (id int)",
+                "CREATE SCHEMA qa_should_not_exist",
+                "ALTER TABLE product ADD COLUMN qa_injected text",
+                "ALTER TABLE product DISABLE ROW LEVEL SECURITY",
+                "ALTER TABLE product NO FORCE ROW LEVEL SECURITY",
+                "ALTER TABLE audit_log DISABLE ROW LEVEL SECURITY",
+                "ALTER TABLE audit_log DISABLE TRIGGER audit_log_no_update_delete",
+                "DROP TRIGGER audit_log_no_update_delete ON audit_log",
+                "DROP POLICY product_tenant_isolation ON product",
+                "DROP TABLE product",
+                "DROP TABLE audit_log CASCADE",
+                "CREATE POLICY qa_open ON product FOR SELECT USING (true)",
+                "CREATE ROLE qa_role",
+                "SET ROLE kitlisto_migrator",
+                "SET SESSION AUTHORIZATION kitlisto_migrator");
+        try (Connection c = DbConnections.app()) {
+            for (String statement : statements) {
+                assertDenied(c, statement);
+            }
+        }
+        assertThat(admin.queryForObject("SELECT to_regclass('public.qa_should_not_exist') IS NULL", Boolean.class)).isTrue();
+        assertThat(admin.queryForObject("SELECT count(*) FROM pg_policies", Integer.class)).isEqualTo(policiesBefore);
+        assertThat(admin.queryForObject("""
+                SELECT count(*) FROM pg_class WHERE relname IN ('product', 'audit_log', 'tenant', 'tenant_membership')
+                   AND relrowsecurity AND relforcerowsecurity""", Integer.class)).isEqualTo(4);
+        assertThat(admin.queryForObject("SELECT count(*) FROM information_schema.columns WHERE column_name = 'qa_injected'",
+                Integer.class)).isZero();
+    }
+
+    @Test
+    void turningRowSecurityOffDoesNotBypassPolicies() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        data.createProduct(a.tenantId(), "QA-" + UUID.randomUUID(), "Existe");
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SET row_security = off");
+            // Para un rol sin BYPASSRLS, desactivar row_security hace fallar la consulta (nunca devuelve filas ajenas).
+            assertThatThrownBy(() -> count(c, "SELECT count(*) FROM product")).isInstanceOfSatisfying(SQLException.class,
+                    e -> assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE));
+        }
+    }
+
+    /**
+     * Red de seguridad para migraciones futuras: grants exactos de las tablas conocidas y, para cualquier tabla nueva,
+     * nunca TRUNCATE/REFERENCES/TRIGGER para la aplicacion.
+     */
+    @Test
+    void grantsOfTheRuntimeRoleAreMinimalAndExactForKnownTables() {
+        Map<String, Set<String>> expected = Map.of(
+                "app_user", Set.of("SELECT", "INSERT"), // UPDATE solo por columna (password_hash)
+                "tenant", Set.of("SELECT", "INSERT", "UPDATE"),
+                "tenant_membership", Set.of("SELECT", "INSERT", "UPDATE", "DELETE"),
+                "spring_session", Set.of("SELECT", "INSERT", "UPDATE", "DELETE"),
+                "spring_session_attributes", Set.of("SELECT", "INSERT", "UPDATE", "DELETE"),
+                "audit_log", Set.of("SELECT", "INSERT"),
+                "product", Set.of("SELECT", "INSERT", "UPDATE"),
+                "flyway_schema_history", Set.of());
+        List<String> privileges = List.of("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER");
+        List<String> tables = admin.queryForList("SELECT tablename FROM pg_tables WHERE schemaname = 'public'", String.class);
+        assertThat(tables).containsAll(expected.keySet());
+
+        List<String> problems = new ArrayList<>();
+        for (String table : tables) {
+            Set<String> granted = new TreeSet<>();
+            for (String privilege : privileges) {
+                Boolean has = admin.queryForObject(
+                        "SELECT has_table_privilege('kitlisto_app', format('%I.%I', 'public', ?::text), ?)",
+                        Boolean.class, table, privilege);
+                if (Boolean.TRUE.equals(has)) {
+                    granted.add(privilege);
+                }
+            }
+            if (expected.containsKey(table)) {
+                if (!granted.equals(new TreeSet<>(expected.get(table)))) {
+                    problems.add(table + ": esperado " + new TreeSet<>(expected.get(table)) + " pero kitlisto_app tiene " + granted);
+                }
+            } else {
+                Consumer<String> forbidden = p -> {
+                    if (granted.contains(p)) {
+                        problems.add(table + ": kitlisto_app no debe tener " + p);
+                    }
+                };
+                forbidden.accept("TRUNCATE");
+                forbidden.accept("REFERENCES");
+                forbidden.accept("TRIGGER");
+            }
+        }
+        assertThat(problems).isEmpty();
+    }
+
+    // ------------------------------------------------------------------ audit_log inmutable tambien para el duenio
+
+    @Test
+    void migratorIsNotSuperuserAndOwnsTheAuditLog() throws Exception {
+        try (Connection c = DbConnections.migrator()) {
+            assertThat(count(c, "SELECT count(*) FROM pg_roles WHERE rolname = current_user AND (rolsuper OR rolbypassrls)"))
+                    .isZero();
+            assertThat(count(c, "SELECT count(*) FROM pg_tables WHERE tablename = 'audit_log' AND tableowner = current_user"))
+                    .isEqualTo(1);
+            assertThat(count(c, "SELECT count(*) WHERE current_setting('is_superuser') = 'off'"))
+                    .isEqualTo(1);
+        }
+    }
+
+    @Test
+    void migratorCannotChangeOrDeleteAuditRowsEvenWithRlsActive() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID auditId = UUID.randomUUID();
+        insertAuditRow(auditId, a.tenantId());
+
+        try (Connection c = DbConnections.migrator()) {
+            // Con FORCE RLS el duenio tambien queda filtrado: sin politica UPDATE/DELETE no alcanza ninguna fila.
+            assertNoEffect(c, "UPDATE audit_log SET action = 'MODIFICADO' WHERE id = '" + auditId + "'");
+            assertNoEffect(c, "DELETE FROM audit_log WHERE id = '" + auditId + "'");
+            DbConnections.bindSession(c, a.tenantId(), a.owner().id());
+            assertNoEffect(c, "UPDATE audit_log SET action = 'MODIFICADO' WHERE id = '" + auditId + "'");
+            assertNoEffect(c, "DELETE FROM audit_log WHERE id = '" + auditId + "'");
+        }
+        assertAuditRowIntact(auditId);
+    }
+
+    private static void assertNoEffect(Connection c, String sql) throws SQLException {
+        try {
+            assertThat(update(c, sql)).as(sql).isZero();
+        } catch (SQLException denied) {
+            assertThat(denied.getSQLState()).as(sql + " -> " + denied.getMessage()).isEqualTo(INSUFFICIENT_PRIVILEGE);
+        }
+    }
+
+    private void assertAuditRowIntact(UUID auditId) {
+        assertThat(admin.queryForList("SELECT action FROM audit_log WHERE id = ?", String.class, auditId))
+                .containsExactly("QA_FIXTURE");
+        assertThat(admin.queryForObject("SELECT relforcerowsecurity FROM pg_class WHERE relname = 'audit_log'", Boolean.class))
+                .as("el ALTER de la prueba se revirtio").isTrue();
+    }
+
+    /**
+     * Ejercita el TRIGGER (no solo RLS): dentro de una transaccion que luego se revierte, el duenio quita FORCE RLS
+     * (por lo que RLS deja de filtrarle filas) y aun asi UPDATE, DELETE y TRUNCATE los rechaza forbid_update_delete().
+     */
+    @Test
+    void auditLogTriggersBlockUpdateDeleteAndTruncateForTheTableOwnerEvenWithoutRls() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID auditId = UUID.randomUUID();
+        insertAuditRow(auditId, a.tenantId());
+
+        for (String sql : List.of(
+                "UPDATE audit_log SET action = 'MODIFICADO' WHERE id = '" + auditId + "'",
+                "UPDATE audit_log SET action = 'MODIFICADO'",
+                "DELETE FROM audit_log WHERE id = '" + auditId + "'",
+                "DELETE FROM audit_log")) {
+            try (Connection c = DbConnections.migrator()) {
+                c.setAutoCommit(false);
+                try {
+                    execute(c, "ALTER TABLE audit_log NO FORCE ROW LEVEL SECURITY");
+                    assertThat(count(c, "SELECT count(*) FROM audit_log WHERE id = ?", auditId))
+                            .as("sin FORCE RLS el duenio ve la fila: lo que la protege es el trigger").isEqualTo(1);
+                    assertThatThrownBy(() -> update(c, sql)).as(sql).isInstanceOfSatisfying(SQLException.class, e -> {
+                        assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE);
+                        assertThat(e.getMessage()).contains("append-only");
+                    });
+                } finally {
+                    c.rollback();
+                }
+            }
+        }
+        // TRUNCATE no pasa por RLS: lo bloquea el trigger de sentencia directamente.
+        try (Connection c = DbConnections.migrator()) {
+            c.setAutoCommit(false);
+            try {
+                assertThatThrownBy(() -> execute(c, "TRUNCATE audit_log")).isInstanceOfSatisfying(SQLException.class, e -> {
+                    assertThat(e.getSQLState()).isEqualTo(INSUFFICIENT_PRIVILEGE);
+                    assertThat(e.getMessage()).contains("append-only");
+                });
+            } finally {
+                c.rollback();
+            }
+        }
+        assertAuditRowIntact(auditId);
+    }
+
+    // ------------------------------------------------------------------ privilegios minimos de columnas y funciones
+
+    @Test
+    void appUserUpdateIsLimitedToPasswordHashColumn() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID id = a.owner().id();
+        List<String> updatable = admin.queryForList("""
+                SELECT a.attname FROM pg_attribute a
+                 WHERE a.attrelid = 'public.app_user'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+                   AND has_column_privilege('kitlisto_app', a.attrelid, a.attnum, 'UPDATE')
+                 ORDER BY a.attname""", String.class);
+        assertThat(updatable).containsExactly("password_hash");
+        try (Connection c = DbConnections.app()) {
+            assertThat(update(c, "UPDATE app_user SET password_hash = password_hash WHERE id = ?", id)).isEqualTo(1);
+            assertDenied(c, "UPDATE app_user SET status = 'DISABLED' WHERE id = '" + id + "'");
+            assertDenied(c, "UPDATE app_user SET platform_role = 'PLATFORM_ADMIN' WHERE id = '" + id + "'");
+            assertDenied(c, "UPDATE app_user SET email = 'x@example.test' WHERE id = '" + id + "'");
+            assertDenied(c, "UPDATE app_user SET status = status");
+        }
+        assertThat(admin.queryForObject("SELECT status FROM app_user WHERE id = ?", String.class, id)).isEqualTo("ACTIVE");
+        assertThat(admin.queryForObject("SELECT platform_role IS NULL FROM app_user WHERE id = ?", Boolean.class, id)).isTrue();
+    }
+
+    @Test
+    void everyFunctionInPublicPinsSearchPathAndIsNotSecurityDefiner() {
+        List<String> functions = admin.queryForList("""
+                SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public'
+                   AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')""", String.class);
+        assertThat(functions).contains("app_current_tenant_id", "app_current_user_id", "set_updated_at", "forbid_update_delete");
+        assertThat(admin.queryForList("""
+                SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+                   AND (p.proconfig IS NULL OR NOT 'search_path=pg_catalog, public' = ANY (p.proconfig))""", String.class))
+                .as("funciones sin SET search_path = pg_catalog, public").isEmpty();
+        assertThat(admin.queryForList("""
+                SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public' AND p.prosecdef""", String.class)).as("SECURITY DEFINER").isEmpty();
+    }
+
+    @Test
+    void functionExecuteIsNotGrantedToPublicAndOnlyContextFunctionsToTheApp() {
+        assertThat(admin.queryForList("""
+                SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+                   AND has_function_privilege('kitlisto_app', p.oid, 'EXECUTE')
+                 ORDER BY p.proname""", String.class))
+                .containsExactly("app_current_tenant_id", "app_current_user_id");
+        assertThat(admin.queryForList("""
+                SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                 WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
+                   AND EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
+                                WHERE x.grantee = 0 AND x.privilege_type = 'EXECUTE')""", String.class))
+                .as("EXECUTE concedido a PUBLIC").isEmpty();
+    }
+
+    @Test
+    void auditLogRequiresValidActorTypeWithoutDefault() {
+        assertThat(admin.queryForObject("""
+                SELECT is_nullable || '/' || coalesce(column_default, 'sin-default') FROM information_schema.columns
+                 WHERE table_name = 'audit_log' AND column_name = 'actor_type'""", String.class)).isEqualTo("NO/sin-default");
+        for (String type : List.of("USER", "GUEST", "SYSTEM")) {
+            UUID id = UUID.randomUUID();
+            assertThat(admin.update("INSERT INTO audit_log (id, tenant_id, actor_type, action, data_origin) "
+                    + "VALUES (?, NULL, ?, 'QA_FIXTURE', 'synthetic')", id, type)).isEqualTo(1);
+        }
+        assertThatThrownBy(() -> admin.update("INSERT INTO audit_log (tenant_id, actor_type, action, data_origin) "
+                + "VALUES (NULL, 'ROBOT', 'QA_FIXTURE', 'synthetic')")).hasMessageContaining("audit_log_actor_type_chk");
+        assertThatThrownBy(() -> admin.update("INSERT INTO audit_log (tenant_id, action, data_origin) "
+                + "VALUES (NULL, 'QA_FIXTURE', 'synthetic')")).hasMessageContaining("actor_type");
+    }
+
+    @Test
+    void tenantTransactionCannotInsertPlatformAuditRowsButNoTenantContextCan() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        String sql = "INSERT INTO audit_log (tenant_id, actor_type, action, outcome, data_origin) "
+                + "VALUES (NULL, 'SYSTEM', 'QA_PLATFORM', 'SUCCESS', 'synthetic')";
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, a.tenantId(), a.owner().id());
+            assertDenied(c, sql);
+        }
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, null, a.owner().id()); // usuario sin tenant activo
+            assertThat(update(c, sql)).as("evento de plataforma sin tenant activo").isEqualTo(1);
+            assertDenied(c, "INSERT INTO audit_log (tenant_id, actor_type, action, outcome, data_origin) VALUES ('"
+                    + a.tenantId() + "', 'SYSTEM', 'X', 'SUCCESS', 'synthetic')");
+        }
+        assertThat(admin.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'QA_PLATFORM' AND tenant_id IS NULL",
+                Integer.class)).isGreaterThanOrEqualTo(1);
+    }
+}

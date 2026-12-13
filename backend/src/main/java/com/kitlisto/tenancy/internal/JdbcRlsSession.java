@@ -1,0 +1,70 @@
+package com.kitlisto.tenancy.internal;
+
+import com.kitlisto.tenancy.RlsSession;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Component
+class JdbcRlsSession implements RlsSession {
+
+    private final JdbcClient jdbc;
+
+    JdbcRlsSession(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public void bindTenant(UUID tenantId, UUID userId) {
+        requireTransaction();
+        if (tenantId == null) {
+            throw new IllegalArgumentException("tenantId requerido");
+        }
+        jdbc.sql("SELECT set_config('app.tenant_id', ?, true), set_config('app.user_id', ?, true)")
+                .param(tenantId.toString())
+                .param(userId == null ? "" : userId.toString())
+                .query().singleRow();
+    }
+
+    @Override
+    public void bindUser(UUID userId) {
+        requireTransaction();
+        if (userId == null) {
+            throw new IllegalArgumentException("userId requerido");
+        }
+        jdbc.sql("SELECT set_config('app.user_id', ?, true)").param(userId.toString()).query().singleRow();
+    }
+
+    @Override
+    public void bindOrVerifyTenant(UUID tenantId, UUID userId) {
+        requireTransaction();
+        String[] current = jdbc.sql("SELECT coalesce(current_setting('app.tenant_id', true), ''), "
+                        + "coalesce(current_setting('app.user_id', true), '')")
+                .query((rs, n) -> new String[]{rs.getString(1), rs.getString(2)}).single();
+        boolean unbound = current[0].isEmpty() && current[1].isEmpty();
+        if (unbound) {
+            bindTenant(tenantId, userId);
+            return;
+        }
+        if (!tenantId.toString().equals(current[0]) || (userId != null && !userId.toString().equals(current[1]))) {
+            throw new IllegalStateException("La transaccion en curso ya esta fijada a otro tenant o usuario");
+        }
+    }
+
+    @Override
+    public Optional<UUID> currentTenant() {
+        requireTransaction();
+        String value = jdbc.sql("SELECT coalesce(current_setting('app.tenant_id', true), '')")
+                .query(String.class).single();
+        return value.isEmpty() ? Optional.empty() : Optional.of(UUID.fromString(value));
+    }
+
+    private static void requireTransaction() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("El contexto RLS solo puede fijarse dentro de una transaccion");
+        }
+    }
+}

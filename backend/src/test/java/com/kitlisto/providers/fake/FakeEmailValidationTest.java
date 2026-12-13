@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class FakeEmailValidationTest {
 
-    private static final String RECIPIENT = "familia.demo@example.test";
+    private static final String RECIPIENT = "cliente.demo@example.test";
 
     private static Notification withUrl(String url) {
         return new Notification(RECIPIENT, Template.NEW_MESSAGE_ACTIVITY, url);
@@ -60,7 +60,7 @@ class FakeEmailValidationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"demo@example.test", "familia.demo@example.test", "a_b+tag@sub.example.test",
+    @ValueSource(strings = {"demo@example.test", "cliente.demo@example.test", "a_b+tag@sub.example.test",
             "x@a-b.example.test", "A1@EXAMPLE.TEST"})
     void ordinaryAddressesAreAccepted(String recipient) {
         assertThat(withRecipient(recipient).recipient()).isEqualTo(recipient);

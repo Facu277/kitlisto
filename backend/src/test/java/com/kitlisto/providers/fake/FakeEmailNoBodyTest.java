@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FakeEmailNoBodyTest {
 
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");
-    private static final String RECIPIENT = "familia.demo@example.test";
+    private static final String RECIPIENT = "cliente.demo@example.test";
 
     private final FakeEmailSender sender = new FakeEmailSender(Clock.fixed(NOW, ZoneOffset.UTC));
 

@@ -1,6 +1,7 @@
 package com.kitlisto;
 
 import com.kitlisto.providers.FakeProvider;
+import com.kitlisto.testsupport.PostgresTestSupport;
 import com.kitlisto.providers.safety.ProviderSafetyCheck;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -11,9 +12,6 @@ import org.springframework.boot.health.contributor.Status;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,13 +24,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Arranca la aplicación completa (perfiles local, test y demo) contra PostgreSQL real en Testcontainers
- * y comprueba que solo hay proveedores fake, que Flyway aplicó la V1 y que el health responde UP.
+ * y comprueba que solo hay proveedores fake, que Flyway aplicó las migraciones (como migrator) y que el health responde UP.
  */
-@Testcontainers
 class FakeProvidersContextIT {
 
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
     private static final List<String> FORBIDDEN_BEAN_PACKAGES = List.of(
             "com.stripe.", "com.mercadopago.", "software.amazon.", "com.amazonaws.", "com.twilio.",
@@ -43,10 +38,7 @@ class FakeProvidersContextIT {
         return new SpringApplicationBuilder(KitListoApplication.class)
                 .web(WebApplicationType.SERVLET)
                 .profiles(profile)
-                .run("--server.port=0",
-                        "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
-                        "--spring.datasource.username=" + POSTGRES.getUsername(),
-                        "--spring.datasource.password=" + POSTGRES.getPassword());
+                .run(PostgresTestSupport.argumentArray());
     }
 
     @ParameterizedTest
@@ -65,15 +57,20 @@ class FakeProvidersContextIT {
                 assertThat(beans.values()).allSatisfy(bean -> assertThat(bean).isInstanceOf(FakeProvider.class));
             }
 
-            // 2) Flyway aplicó y registró la V1 (línea base sin tablas: audit_log llega en 1b con RLS).
+            // 2) Flyway (como kitlisto_migrator) aplico V1..V4; la app corre como kitlisto_app, sin superusuario ni BYPASSRLS.
+            JdbcTemplate admin = PostgresTestSupport.adminJdbc();
+            assertThat(admin.queryForList(
+                    "select version from flyway_schema_history where success order by installed_rank", String.class))
+                    .startsWith("1", "2", "3", "4");
+            assertThat(admin.queryForObject(
+                    "select installed_by from flyway_schema_history where version = '1'", String.class))
+                    .isEqualTo(PostgresTestSupport.MIGRATOR_USER);
             JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);
-            Map<String, Object> v1 = jdbc.queryForMap(
-                    "select version, description, success from flyway_schema_history where version = '1'");
-            assertThat(v1).containsEntry("description", "baseline").containsEntry("success", true);
-            assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class))
-                    .isEqualTo(1);
-            assertThat(jdbc.queryForObject("select to_regclass('public.audit_log') is null", Boolean.class))
-                    .as("audit_log ya no forma parte de V1").isTrue();
+            assertThat(jdbc.queryForObject("select current_user", String.class)).isEqualTo(PostgresTestSupport.APP_USER);
+            assertThat(jdbc.queryForObject(
+                    "select rolsuper or rolbypassrls from pg_roles where rolname = current_user", Boolean.class)).isFalse();
+            assertThat(jdbc.queryForObject("select to_regclass('public.audit_log') is not null", Boolean.class))
+                    .as("audit_log existe desde V3").isTrue();
 
             // 3) Health UP (bean y endpoint HTTP, sin detalles).
             assertThat(context.getBean(HealthEndpoint.class).health().getStatus()).isEqualTo(Status.UP);

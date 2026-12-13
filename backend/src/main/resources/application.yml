@@ -5,29 +5,66 @@ spring:
     # Sin perfil explícito se usa local. Solo existen local, test y demo (todos con proveedores fake).
     default: local
   datasource:
-    url: jdbc:postgresql://${KITLISTO_DB_HOST:localhost}:${KITLISTO_DB_PORT:5434}/${KITLISTO_DB_NAME:kitlisto}
-    username: ${KITLISTO_DB_USER:kitlisto}
-    password: ${KITLISTO_DB_PASSWORD:kitlisto_local_only}
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
-    properties:
-      hibernate:
-        jdbc:
-          time_zone: UTC
+    # Runtime: usuario de aplicación (sin DDL, sujeto a RLS). Nunca el superusuario del contenedor.
+    # logServerErrorDetail=false: los mensajes de PSQLException no incluyen el DETAIL del servidor (valores de columnas).
+    url: jdbc:postgresql://${KITLISTO_DB_HOST:localhost}:${KITLISTO_DB_PORT:5434}/${KITLISTO_DB_NAME:kitlisto}?logServerErrorDetail=false
+    username: ${KITLISTO_APP_USER:kitlisto_app}
+    password: ${KITLISTO_APP_PASSWORD:kitlisto_app_local_only}
   flyway:
     locations: classpath:db/migration
+    # Migraciones: usuario dueño de los objetos (misma URL que el datasource). El usuario `kitlisto` ignora RLS y no se usa.
+    user: ${KITLISTO_MIGRATOR_USER:kitlisto_migrator}
+    password: ${KITLISTO_MIGRATOR_PASSWORD:kitlisto_migrator_local_only}
+  jackson:
+    deserialization:
+      # tenantId/ownerId/bookstoreId (u otra propiedad desconocida) en el cuerpo => 400.
+      fail-on-unknown-properties: true
+  mvc:
+    log-request-details: false
+  session:
+    # Las tablas spring_session* las crea Flyway (V2); la app no tiene DDL.
+    jdbc:
+      initialize-schema: never
+    # Inactividad: 30 min. La vida absoluta de 12 h la aplica SessionGuardFilter.
+    timeout: 30m
 
 kitlisto:
   providers:
     # Único valor admitido en el MVP. Cualquier otro valor aborta el arranque.
     mode: ${KITLISTO_PROVIDERS_MODE:fake}
+  audit:
+    # HMAC de identificadores (email) en auditoría. Local/test traen un valor de desarrollo; demo lo exige.
+    hmac-key: ${KITLISTO_AUDIT_HMAC_KEY:}
+  seed:
+    # Usuarios sintéticos (solo perfiles local/demo): se crean únicamente si hay contraseña. Nunca se registra.
+    password: ${KITLISTO_SEED_PASSWORD:}
+
+springdoc:
+  api-docs:
+    # /v3/api-docs solo en perfil local (application-local.yml). No es público en demo.
+    enabled: false
+  swagger-ui:
+    enabled: false
 
 server:
+  servlet:
+    session:
+      timeout: 30m
   error:
     include-stacktrace: never
     include-message: never
+    include-binding-errors: never
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
+  level:
+    # Los loggers de frameworks no bajan de INFO en ningún perfil (DEBUG puede registrar ids de sesión o DTO).
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+    org.springframework.session: INFO
+    org.springframework.jdbc: INFO
+    org.springframework.transaction: INFO
 
 management:
   endpoints:

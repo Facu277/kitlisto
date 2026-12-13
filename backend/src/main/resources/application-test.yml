@@ -1,4 +1,7 @@
-# Pruebas automatizadas. La base la provee Testcontainers (@ServiceConnection). Solo proveedores fake.
+# Pruebas automatizadas. La base la provee Testcontainers (ver PostgresTestSupport). Solo proveedores fake.
+kitlisto:
+  audit:
+    hmac-key: ${KITLISTO_AUDIT_HMAC_KEY:test-only-audit-hmac-key-0123456789abcdef0123}
 logging:
   level:
     com.kitlisto: INFO

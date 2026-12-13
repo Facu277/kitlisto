@@ -3,10 +3,14 @@ package com.kitlisto;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifica los límites del monolito modular: sin dependencias cíclicas ni accesos a internos de otros módulos.
+ * Verifica los limites del monolito modular: sin dependencias ciclicas ni accesos a internos de otros modulos, y que
+ * las dependencias declaradas (allowedDependencies) coinciden con el grafo real.
  */
 class ModularityTests {
 
@@ -20,5 +24,28 @@ class ModularityTests {
     @Test
     void providersIsADetectedModule() {
         assertThat(modules.getModuleByName("providers")).isPresent();
+    }
+
+    @Test
+    void allSevenModulesExist() {
+        Set<String> names = modules.stream().map(m -> m.getIdentifier().toString()).collect(Collectors.toSet());
+        assertThat(names).containsExactlyInAnyOrder("providers", "shared", "tenancy", "audit", "identity", "catalog", "demo");
+    }
+
+    @Test
+    void dependencyGraphMatchesTheDeclaredOne() {
+        assertThat(dependenciesOf("shared")).isEmpty();
+        assertThat(dependenciesOf("tenancy")).isEmpty();
+        assertThat(dependenciesOf("audit")).isSubsetOf("tenancy", "shared");
+        assertThat(dependenciesOf("identity")).isSubsetOf("tenancy", "audit", "shared");
+        assertThat(dependenciesOf("catalog")).isSubsetOf("tenancy", "audit", "shared");
+        assertThat(dependenciesOf("demo")).isSubsetOf("tenancy", "shared");
+        assertThat(dependenciesOf("providers")).isEmpty();
+    }
+
+    private Set<String> dependenciesOf(String module) {
+        return modules.getModuleByName(module).orElseThrow()
+                .getDirectDependencies(modules).stream()
+                .map(d -> d.getTargetModule().getIdentifier().toString()).collect(Collectors.toSet());
     }
 }

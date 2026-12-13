@@ -1,0 +1,108 @@
+package com.kitlisto;
+
+import com.kitlisto.testsupport.ApiClient;
+import com.kitlisto.testsupport.PostgresTestSupport;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Usuarios sinteticos: solo local/demo, solo con KITLISTO_SEED_PASSWORD, idempotente y sin registrar la contrasena. */
+@ExtendWith(OutputCaptureExtension.class)
+class SyntheticDataRunnerIT {
+
+    private static final String SEED_PASSWORD = "Semilla-Sintetica-Unica-987";
+    private final JdbcTemplate admin = PostgresTestSupport.adminJdbc();
+
+    private ConfigurableApplicationContext start(String profile, String... extra) {
+        return new SpringApplicationBuilder(KitListoApplication.class).web(WebApplicationType.SERVLET)
+                .profiles(profile).run(PostgresTestSupport.argumentArray(extra));
+    }
+
+    private int seededTenants() {
+        return admin.queryForObject("SELECT count(*) FROM tenant WHERE slug IN ('libreria-ejemplo-norte','libreria-ejemplo-sur')",
+                Integer.class);
+    }
+
+    @Test
+    void seedsOnlyWhenPasswordExistsInLocalOrDemoAndIsIdempotent(CapturedOutput output) {
+        // 1) Perfil test (sin runner) aunque haya contrasena: nada.
+        try (ConfigurableApplicationContext context = start("test", "--kitlisto.seed.password=" + SEED_PASSWORD)) {
+            assertThat(context.getBeansOfType(
+                    org.springframework.boot.ApplicationRunner.class).keySet()).noneMatch(n -> n.contains("syntheticDataRunner"));
+        }
+        assertThat(seededTenants()).isZero();
+
+        // 2) Local sin contrasena: nada.
+        try (ConfigurableApplicationContext context = start("local")) {
+            assertThat(context.isRunning()).isTrue();
+        }
+        assertThat(seededTenants()).isZero();
+
+        // 3) Contrasena demasiado corta: nada.
+        try (ConfigurableApplicationContext context = start("local", "--kitlisto.seed.password=corta")) {
+            assertThat(context.isRunning()).isTrue();
+        }
+        assertThat(seededTenants()).isZero();
+
+        // 4) Local con contrasena: 2 librerias, 4 usuarios, productos; todo sintetico.
+        try (ConfigurableApplicationContext context = start("local", "--kitlisto.seed.password=" + SEED_PASSWORD)) {
+            assertThat(seededTenants()).isEqualTo(2);
+            assertThat(admin.queryForObject(
+                    "SELECT count(*) FROM app_user WHERE email LIKE '%@example.test' AND email ~ '^(owner|staff)\\.(norte|sur)@'",
+                    Integer.class)).isEqualTo(4);
+            assertThat(admin.queryForObject("""
+                    SELECT count(*) FROM tenant_membership m JOIN tenant t ON t.id = m.tenant_id
+                     WHERE t.slug LIKE 'libreria-ejemplo-%' AND m.role = 'BOOKSTORE_OWNER'""", Integer.class)).isEqualTo(2);
+            assertThat(admin.queryForObject("""
+                    SELECT count(*) FROM product p JOIN tenant t ON t.id = p.tenant_id
+                     WHERE t.slug LIKE 'libreria-ejemplo-%' AND p.data_origin = 'synthetic' AND p.currency = 'ARS'""",
+                    Integer.class)).isEqualTo(6);
+            assertThat(admin.queryForObject("""
+                    SELECT count(*) FROM (
+                      SELECT data_origin FROM tenant WHERE slug LIKE 'libreria-ejemplo-%'
+                      UNION ALL SELECT data_origin FROM app_user WHERE email LIKE '%.norte@example.test' OR email LIKE '%.sur@example.test'
+                      UNION ALL SELECT m.data_origin FROM tenant_membership m JOIN tenant t ON t.id = m.tenant_id WHERE t.slug LIKE 'libreria-ejemplo-%'
+                    ) x WHERE data_origin <> 'synthetic'""", Integer.class)).isZero();
+            assertThat(admin.queryForObject(
+                    "SELECT password_hash FROM app_user WHERE email = 'owner.norte@example.test'", String.class))
+                    .startsWith("{argon2id-v1}").doesNotContain(SEED_PASSWORD);
+
+            // Los usuarios sembrados pueden iniciar sesion y respetan los roles.
+            int port = ((WebServerApplicationContext) context).getWebServer().getPort();
+            ApiClient owner = new ApiClient(port);
+            assertThat(owner.login("owner.norte@example.test", SEED_PASSWORD).json().get("tenant").get("name").asString())
+                    .isEqualTo("Librería Ejemplo Norte");
+            assertThat(owner.get("/api/v1/bookstore/catalog/products").json().get("totalElements").asInt()).isEqualTo(3);
+            ApiClient staff = new ApiClient(port);
+            assertThat(staff.login("staff.sur@example.test", SEED_PASSWORD).status()).isEqualTo(200);
+            assertThat(staff.postJson("/api/v1/bookstore/catalog/products",
+                    "{\"sku\":\"X-1\",\"name\":\"X\",\"price\":1}").status()).isEqualTo(403);
+        }
+
+        // 5) Segunda ejecucion: idempotente (no duplica ni falla).
+        long usersBefore = admin.queryForObject("SELECT count(*) FROM app_user", Long.class);
+        try (ConfigurableApplicationContext context = start("local", "--kitlisto.seed.password=" + SEED_PASSWORD)) {
+            assertThat(context.isRunning()).isTrue();
+        }
+        assertThat(seededTenants()).isEqualTo(2);
+        assertThat(admin.queryForObject("SELECT count(*) FROM app_user", Long.class)).isEqualTo(usersBefore);
+        assertThat(admin.queryForObject("""
+                SELECT count(*) FROM product p JOIN tenant t ON t.id = p.tenant_id WHERE t.slug LIKE 'libreria-ejemplo-%'""",
+                Integer.class)).isEqualTo(6);
+
+        // La contrasena nunca aparece en los logs.
+        assertThat(output.getAll()).doesNotContain(SEED_PASSWORD);
+        List<String> seedLines = output.getAll().lines().filter(l -> l.contains("sintetic")).toList();
+        assertThat(seedLines).isNotEmpty();
+    }
+}
