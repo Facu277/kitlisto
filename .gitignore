@@ -3,6 +3,9 @@ target/
 backend/target/
 frontend/.next/
 frontend/out/
+frontend/coverage/
+frontend/next-env.d.ts
+*.tsbuildinfo
 node_modules/
 
 # IDE / OS

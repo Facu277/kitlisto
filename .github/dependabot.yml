@@ -1,4 +1,4 @@
-# Actualizaciones semanales de acciones de GitHub y dependencias Maven del backend.
+# Actualizaciones semanales de acciones de GitHub, dependencias Maven del backend y npm del frontend.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,5 +8,10 @@ updates:
 
   - package-ecosystem: maven
     directory: /backend
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: npm
+    directory: /frontend
     schedule:
       interval: weekly

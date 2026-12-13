@@ -99,3 +99,59 @@ jobs:
 
       - name: Maven verify (perfil fake, checksums estrictos)
         run: ./mvnw -B -C verify
+
+  frontend:
+    name: Frontend (lint, tipos, pruebas, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Sin telemetría de Next.js (scripts/next.mjs también la fuerza); sin llamadas a servicios externos.
+      NEXT_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Harden runner (block egress)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-sudo: true
+          # Allowlist mínima: GitHub (acciones/checkout), manifiesto y binarios de Node de setup-node
+          # (raw/release-assets.githubusercontent.com, nodejs.org) y el registro de npm (dependencias,
+          # incluido el binario SWC de Next). Si falta un endpoint, revisar el log de harden-runner y
+          # añadirlo explícitamente; no abrir egress general.
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            objects.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            nodejs.org:443
+            registry.npmjs.org:443
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24 with npm cache
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias (lockfile exacto, sin scripts de instalación)
+        run: npm ci --ignore-scripts --no-fund --no-audit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Build
+        run: npm run build

@@ -17,12 +17,30 @@ docker compose -f infra/docker-compose.yml up -d
 # 2. Pruebas completas (unitarias, módulos, arquitectura e integración con Testcontainers)
 cd backend && ./mvnw verify
 
-# 3. Levantar el backend en perfil local
-./mvnw spring-boot:run          # perfil local por defecto
-curl http://localhost:8080/actuator/health
+# 3. Levantar el backend en perfil local (escucha solo en 127.0.0.1:8090; cambiar con KITLISTO_API_PORT)
+#    Con KITLISTO_SEED_PASSWORD (>= 12 caracteres, elegida por vos, nunca versionada) se crean usuarios sintéticos:
+#    owner.norte@example.test, staff.norte@example.test, owner.sur@example.test, staff.sur@example.test
+KITLISTO_SEED_PASSWORD='<tu-contraseña-local>' ./mvnw spring-boot:run   # perfil local por defecto
+curl http://127.0.0.1:8090/actuator/health
 ```
 
-Estructura: `backend/` (Spring Boot, monolito modular), `infra/` (Docker Compose), `docs/product/` (especificación). `frontend/` llega en la Fase 1c.
+### Frontend (Next.js)
+
+Requisitos: Node 24 LTS.
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://127.0.0.1:3000 (login, inicio y catálogo de solo lectura)
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
+- **Proxy del mismo origen**: Next reenvía `/api/v1/**` al backend (`KITLISTO_API_ORIGIN`, por defecto `http://127.0.0.1:8090`). Así las cookies de sesión (HttpOnly) y CSRF quedan en el host del frontend y no hace falta CORS. Solo se acepta `http` hacia loopback o `https` explícito; otro valor aborta el arranque.
+- La telemetría de Next.js se desactiva siempre (`scripts/next.mjs`). No se cargan fuentes ni recursos externos.
+- La autorización la decide siempre el backend; el frontend solo adapta la interfaz.
+- En local todas las solicitudes llegan al backend desde 127.0.0.1 (el proxy), así que el límite de intentos de login por IP se comparte entre pestañas o navegadores locales.
+
+Estructura: `backend/` (Spring Boot, monolito modular), `frontend/` (Next.js, App Router), `infra/` (Docker Compose), `docs/product/` (especificación).
 
 ### Solo proveedores fake
 
