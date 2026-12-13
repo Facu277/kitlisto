@@ -1,0 +1,4 @@
+# Pruebas automatizadas. La base la provee Testcontainers (@ServiceConnection). Solo proveedores fake.
+logging:
+  level:
+    com.kitlisto: INFO

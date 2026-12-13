@@ -1,0 +1,5 @@
+# Demo con datos sintéticos. Solo proveedores fake. Logs estructurados (JSON) para revisar trazas.
+logging:
+  structured:
+    format:
+      console: ecs

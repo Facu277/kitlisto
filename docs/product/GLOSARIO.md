@@ -1,0 +1,2 @@
+# Glosario
+Institución: entidad educativa. Lista: requerimientos versionados por ciclo/nivel/grado. Artículo requerido: necesidad independiente de marca. Producto: artículo del catálogo de una librería. Equivalencia: producto propuesto para satisfacer un requerimiento. Kit: composición. Oferta: publicación comercial de un kit. Tenant: librería con datos aislados. Pedido: solicitud asociada a una sola oferta/comercio. Snapshot: copia inmutable de datos comerciales al confirmar. Fake provider: implementación local que simula un servicio sin conectarse.

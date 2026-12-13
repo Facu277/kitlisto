@@ -1,0 +1,10 @@
+# Normalizar finales de línea en el repositorio.
+* text=auto
+
+# Scripts de shell siempre con LF (se ejecutan en Linux/CI).
+*.sh   text eol=lf
+mvnw   text eol=lf
+
+# Scripts de Windows con CRLF.
+*.cmd  text eol=crlf
+*.bat  text eol=crlf

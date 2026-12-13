@@ -1,0 +1,7 @@
+# Desarrollo en la máquina local contra infra/docker-compose.yml. Solo proveedores fake.
+server:
+  # Solo loopback: la API de desarrollo no debe quedar expuesta a la red local.
+  address: 127.0.0.1
+logging:
+  level:
+    com.kitlisto: DEBUG

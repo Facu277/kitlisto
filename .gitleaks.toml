@@ -1,0 +1,11 @@
+# Configuración de gitleaks para KitListo. Extiende las reglas por defecto.
+title = "KitListo gitleaks"
+
+[extend]
+useDefault = true
+
+# Única excepción: la credencial de desarrollo local de infra/docker-compose.yml.
+# No es un secreto real; solo existe para el contenedor local.
+[allowlist]
+description = "Credencial de desarrollo local (docker compose), no real"
+regexes = ['''kitlisto_local_only''']

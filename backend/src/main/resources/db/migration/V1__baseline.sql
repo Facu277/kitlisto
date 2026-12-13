@@ -1,0 +1,14 @@
+-- KitListo V1: línea base (sin tablas).
+--
+-- No se crea ninguna tabla acá a propósito: la decisión es que cada tabla con tenant_id nazca con RLS
+-- (Row Level Security) habilitado desde su primera migración. La primera tabla de ese tipo es audit_log,
+-- que llega en la Fase 1b junto con RLS, escritura append-only y roles de base de datos separados
+-- (aplicación sin permisos de DDL, UPDATE ni DELETE sobre auditoría).
+--
+-- Convenciones para las migraciones siguientes (docs/product/06_modelo_datos.md):
+--   * IDs públicos UUID (gen_random_uuid(), nativo desde PostgreSQL 13).
+--   * Dinero NUMERIC(14,2) + moneda explícita; nunca float.
+--   * Timestamps TIMESTAMPTZ en UTC.
+--   * tenant_id en tablas comerciales, con RLS desde su creación; RLS es defensa adicional, no sustituye
+--     la autorización en el backend.
+--   * Registros sintéticos marcados con data_origin = 'synthetic'.

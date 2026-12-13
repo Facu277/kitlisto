@@ -1,0 +1,101 @@
+# CI de KitListo.
+# - Perfil de pruebas: solo proveedores fake (KITLISTO_PROVIDERS_MODE=fake). Sin secretos.
+# - Egress del runner bloqueado con step-security/harden-runner (allowlist mínima).
+#   Si un paso falla por un endpoint bloqueado, NO abrir egress a ciegas: revisar el log de
+#   harden-runner, confirmar que el endpoint es necesario y añadirlo de forma explícita y justificada.
+# - Sin datos reales: los datos de prueba son sintéticos (example.test).
+# - Acciones fijadas a SHA de commit completo; el comentario indica la versión. Actualizar con Dependabot.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+# Permisos mínimos para todo el workflow.
+permissions:
+  contents: read
+
+# Una sola ejecución activa por ref; las nuevas cancelan las anteriores.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Harden runner (block egress)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-sudo: true
+          # Si falta un endpoint, este job falla: revisar, no abrir egress sin justificar.
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            objects.githubusercontent.com:443
+
+      - name: Checkout (historial completo para escanear todos los commits)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # gitleaks-action v3 es una acción Node con licencia propia. Para repos de organización
+      # puede requerir la variable GITLEAKS_LICENSE; NO se añade aquí ningún secreto.
+      # La configuración (.gitleaks.toml en la raíz) se lee automáticamente.
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  backend:
+    name: Backend (Maven verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KITLISTO_PROVIDERS_MODE: fake
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Harden runner (block egress)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-sudo: true
+          # Allowlist mínima: GitHub (acciones/checkout), Maven Central (dependencias y wrapper),
+          # Temurin (api.adoptium.net, JDK de setup-java) y Docker Hub (imágenes de Testcontainers).
+          # Si falta un endpoint, revisar el log de harden-runner y añadirlo explícitamente;
+          # no abrir egress general.
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            objects.githubusercontent.com:443
+            repo.maven.apache.org:443
+            repo1.maven.org:443
+            api.adoptium.net:443
+            registry-1.docker.io:443
+            auth.docker.io:443
+            production.cloudflare.docker.com:443
+            index.docker.io:443
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25 (Temurin) with Maven cache
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Maven verify (perfil fake, checksums estrictos)
+        run: ./mvnw -B -C verify
