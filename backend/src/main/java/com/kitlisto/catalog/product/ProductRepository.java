@@ -51,6 +51,13 @@ class ProductRepository {
                 .param(id).param(tenantId).query(MAPPER).optional();
     }
 
+    /** Productos (de cualquier estado) con esos SKU; con forUpdate los bloquea en orden de SKU (sin interbloqueos). */
+    List<Product> findBySkus(UUID tenantId, List<String> skus, boolean forUpdate) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM product WHERE tenant_id = ? AND sku = ANY(?) ORDER BY sku"
+                        + (forUpdate ? " FOR UPDATE" : ""))
+                .param(tenantId).param(skus.toArray(String[]::new)).query(MAPPER).list();
+    }
+
     Product update(UUID tenantId, UUID id, String name, String description, SupplyCategory category, String brand,
                    BigDecimal price) {
         return jdbc.sql("UPDATE product SET name = ?, description = ?, category = ?, brand = ?, price = ? "

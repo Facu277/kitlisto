@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
@@ -139,16 +140,21 @@ export function ProductList({ canEdit = false }: { canEdit?: boolean }) {
           </button>
         </form>
         {canEdit && editor.mode === "closed" && (
-          <button
-            type="button"
-            onClick={() => {
-              setNotice(null);
-              setEditor({ mode: "create" });
-            }}
-            className="rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800"
-          >
-            Nuevo producto
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/catalog/import" className="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-100">
+              Importar CSV
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setNotice(null);
+                setEditor({ mode: "create" });
+              }}
+              className="rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800"
+            >
+              Nuevo producto
+            </button>
+          </div>
         )}
       </div>
 

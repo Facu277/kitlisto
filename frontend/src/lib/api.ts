@@ -14,6 +14,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string | null,
+    /** Cuerpo Problem Details completo (p. ej. el reporte de una importación rechazada); nunca se registra. */
+    readonly problem: Record<string, unknown> | null = null,
   ) {
     super(`HTTP ${status}${code ? ` (${code})` : ""}`);
     this.name = "ApiError";
@@ -32,7 +34,7 @@ function assertRelativePath(path: string): void {
   }
 }
 
-async function send(method: Method, path: string, init: { headers?: Record<string, string>; body?: string }) {
+async function send(method: Method, path: string, init: { headers?: Record<string, string>; body?: BodyInit }) {
   assertRelativePath(path);
   return fetch(`${API_BASE}${path}`, {
     method,
@@ -45,18 +47,20 @@ async function send(method: Method, path: string, init: { headers?: Record<strin
 
 async function toApiError(response: Response): Promise<ApiError> {
   let code: string | null = null;
+  let body: Record<string, unknown> | null = null;
   const contentType = response.headers.get("Content-Type") ?? "";
   if (contentType.includes("json")) {
     try {
       const problem: unknown = await response.json();
-      if (problem && typeof problem === "object" && typeof (problem as { code?: unknown }).code === "string") {
-        code = (problem as { code: string }).code;
+      if (problem && typeof problem === "object") {
+        body = problem as Record<string, unknown>;
+        if (typeof body.code === "string") code = body.code;
       }
     } catch {
       // Cuerpo ilegible: se conserva solo el estado HTTP.
     }
   }
-  return new ApiError(response.status, code);
+  return new ApiError(response.status, code, body);
 }
 
 async function csrfHeader(): Promise<Record<string, string>> {
@@ -79,7 +83,16 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const response = await send(method, path, { headers, body: payload });
+  return parse<T>(await send(method, path, { headers, body: payload }));
+}
+
+/** POST de un archivo sin convertir (p. ej. CSV): los bytes van tal cual, con su tipo de contenido. */
+export async function apiPostFile<T>(path: string, contentType: string, body: Blob | ArrayBuffer): Promise<T> {
+  const headers = { ...(await csrfHeader()), "Content-Type": contentType };
+  return parse<T>(await send("POST", path, { headers, body }));
+}
+
+async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     throw await toApiError(response);
   }

@@ -101,6 +101,15 @@ public final class ApiClient {
         return exec(builder.method("POST", HttpRequest.BodyPublishers.ofString(body)).build());
     }
 
+    public Response postBytes(String path, String contentType, byte[] body, boolean csrf, String... headers) {
+        HttpRequest.Builder builder = base(path).header("Content-Type", contentType);
+        if (csrf) {
+            addCsrf(builder);
+        }
+        addHeaders(builder, headers);
+        return exec(builder.method("POST", HttpRequest.BodyPublishers.ofByteArray(body)).build());
+    }
+
     public Response send(String method, String path, String json, boolean csrf, String... headers) {
         HttpRequest.Builder builder = base(path);
         if (json != null) {

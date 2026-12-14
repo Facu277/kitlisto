@@ -117,7 +117,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return respond(ex, HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCodes.UNSUPPORTED_MEDIA_TYPE,
-                "Tipo de contenido no soportado", "Se requiere Content-Type: application/json.", request);
+                "Tipo de contenido no soportado", "El tipo de contenido no es compatible con este recurso.", request);
     }
 
     @Override
