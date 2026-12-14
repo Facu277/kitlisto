@@ -15,6 +15,9 @@ public final class ErrorCodes {
     public static final String LIST_VERSION_NOT_CURRENT = "LIST_VERSION_NOT_CURRENT";
     public static final String OFFER_INVALID = "OFFER_INVALID";
     public static final String OFFER_NOT_EDITABLE = "OFFER_NOT_EDITABLE";
+    public static final String OFFER_NOT_READY = "OFFER_NOT_READY";
+    public static final String INVALID_OFFER_TRANSITION = "INVALID_OFFER_TRANSITION";
+    public static final String STOCK_CHANGED = "STOCK_CHANGED";
     public static final String LIST_NOT_AVAILABLE = "LIST_NOT_AVAILABLE";
     public static final String STORE_DUPLICATE = "STORE_DUPLICATE";
     public static final String STORE_ARCHIVED = "STORE_ARCHIVED";

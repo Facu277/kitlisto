@@ -8,6 +8,9 @@ import com.kitlisto.offers.OfferService;
 import com.kitlisto.offers.web.OfferRequests.CreateOfferRequest;
 import com.kitlisto.offers.web.OfferRequests.OfferItemsRequest;
 import com.kitlisto.offers.web.OfferRequests.OfferSettingsRequest;
+import com.kitlisto.offers.web.OfferRequests.PublishOfferRequest;
+import com.kitlisto.offers.web.OfferRequests.StockRequest;
+import com.kitlisto.offers.web.OfferRequests.ValidityRequest;
 import com.kitlisto.offers.web.OfferResponses.OfferDetailResponse;
 import com.kitlisto.offers.web.OfferResponses.OfferSummaryResponse;
 import com.kitlisto.shared.PageResult;
@@ -22,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -80,6 +84,41 @@ public class OfferController {
         return OfferDetailResponse.from(offers.updateSettings(id, body.revision(), new Settings(body.title(),
                 body.description(), body.price(), body.validFrom(), body.validUntil(), body.storeIds(),
                 body.payAtStore(), deposit, body.payOnline())));
+    }
+
+    @PostMapping(path = "/{id}/publish", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('BOOKSTORE_OWNER')")
+    @Operation(summary = "Publica una oferta completa (borrador o pausada) y congela su kit (solo propietario)")
+    public OfferDetailResponse publish(@PathVariable UUID id, @Valid @RequestBody PublishOfferRequest body) {
+        return OfferDetailResponse.from(offers.publish(id, body.revision()));
+    }
+
+    @PostMapping("/{id}/pause")
+    @PreAuthorize("hasRole('BOOKSTORE_OWNER')")
+    @Operation(summary = "Pausa una oferta publicada, sin stock o vencida; pausada vuelve a editarse (solo propietario)")
+    public OfferDetailResponse pause(@PathVariable UUID id) {
+        return OfferDetailResponse.from(offers.pause(id));
+    }
+
+    @PostMapping("/{id}/archive")
+    @PreAuthorize("hasRole('BOOKSTORE_OWNER')")
+    @Operation(summary = "Archiva la oferta; es definitivo (solo propietario)")
+    public OfferDetailResponse archive(@PathVariable UUID id) {
+        return OfferDetailResponse.from(offers.archive(id));
+    }
+
+    @PatchMapping(path = "/{id}/stock", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('BOOKSTORE_OWNER')")
+    @Operation(summary = "Fija el stock de kits; 409 si cambió desde que se leyó (solo propietario)")
+    public OfferDetailResponse stock(@PathVariable UUID id, @Valid @RequestBody StockRequest body) {
+        return OfferDetailResponse.from(offers.adjustStock(id, body.expectedAvailableKits(), body.availableKits()));
+    }
+
+    @PatchMapping(path = "/{id}/validity", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('BOOKSTORE_OWNER')")
+    @Operation(summary = "Cambia la fecha de fin de una oferta publicada; extenderla reactiva una vencida (solo propietario)")
+    public OfferDetailResponse validity(@PathVariable UUID id, @Valid @RequestBody ValidityRequest body) {
+        return OfferDetailResponse.from(offers.updateValidUntil(id, body.validUntil()));
     }
 
     @PutMapping(path = "/{id}/items", consumes = MediaType.APPLICATION_JSON_VALUE)

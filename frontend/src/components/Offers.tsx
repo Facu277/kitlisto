@@ -108,6 +108,9 @@ export function OfferList() {
                   <th scope="col" className="px-3 py-2 text-right font-medium">
                     Productos
                   </th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">
+                    Stock
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -126,6 +129,7 @@ export function OfferList() {
                       {offer.price ? formatPrice(offer.price, offer.currency) : "—"}
                     </td>
                     <td className="px-3 py-2 text-right">{lineCount}</td>
+                    <td className="px-3 py-2 text-right">{offer.availableKits}</td>
                   </tr>
                 ))}
               </tbody>

@@ -13,6 +13,24 @@ export const OFFER_STATUS_LABELS: Record<OfferStatus, string> = {
   ARCHIVED: "Archivada",
 };
 
+export type PausedReason = "MANUAL" | "LIST_CHANGED" | "LIST_UNAVAILABLE";
+
+export const PAUSED_REASON_LABELS: Record<PausedReason, string> = {
+  MANUAL: "La pausaste vos.",
+  LIST_CHANGED: "La institución publicó una versión nueva de la lista: creá una oferta sobre la versión vigente.",
+  LIST_UNAVAILABLE: "La lista escolar dejó de estar disponible.",
+};
+
+/** Publicada, sin stock o vencida: kit congelado; solo cambian el stock y la fecha de fin. */
+export function isLive(status: OfferStatus): boolean {
+  return status === "PUBLISHED" || status === "OUT_OF_STOCK" || status === "EXPIRED";
+}
+
+/** Borrador o pausada: se editan el kit y los datos. */
+export function isEditable(status: OfferStatus): boolean {
+  return status === "DRAFT" || status === "PAUSED";
+}
+
 export type DepositType = "FIXED" | "PERCENT";
 
 /** Contrato de offers.web.OfferResponses. Importes como texto decimal ("1234.50"); fechas "AAAA-MM-DD". */
@@ -33,6 +51,8 @@ export interface Offer {
   revision: number;
   createdAt: string;
   updatedAt: string;
+  pausedReason: PausedReason | null;
+  publishedAt: string | null;
 }
 
 export interface ProductOption {
@@ -101,6 +121,8 @@ export interface OfferDetail {
   items: OfferItem[];
   suggestedPrice: string;
   readiness: Readiness;
+  /** Los productos del kit son la copia congelada al publicar. */
+  frozen: boolean;
 }
 
 export interface OfferSummary {
@@ -127,7 +149,13 @@ export interface OfferLineInput {
   quantity: number;
 }
 
-export const OFFER_LIMITS = { titleMax: 120, descriptionMax: 1000, quantityMin: 1, quantityMax: 999 } as const;
+export const OFFER_LIMITS = {
+  titleMax: 120,
+  descriptionMax: 1000,
+  quantityMin: 1,
+  quantityMax: 999,
+  stockMax: 100_000,
+} as const;
 export const PAGE_SIZE = 20;
 
 const OFFERS = "/bookstore/offers";
@@ -153,4 +181,26 @@ export function updateOfferSettings(id: string, revision: number, input: OfferSe
 
 export function replaceOfferItems(id: string, revision: number, items: OfferLineInput[]): Promise<OfferDetail> {
   return apiRequest<OfferDetail>("PUT", `${one(id)}/items`, { revision, items });
+}
+
+export function publishOffer(id: string, revision: number): Promise<OfferDetail> {
+  return apiRequest<OfferDetail>("POST", `${one(id)}/publish`, { revision });
+}
+
+export function pauseOffer(id: string): Promise<OfferDetail> {
+  return apiRequest<OfferDetail>("POST", `${one(id)}/pause`);
+}
+
+/** Definitivo: una oferta archivada no se reactiva. */
+export function archiveOffer(id: string): Promise<OfferDetail> {
+  return apiRequest<OfferDetail>("POST", `${one(id)}/archive`);
+}
+
+/** Stock absoluto; `expected` es el valor que se vio (409 STOCK_CHANGED si cambió). */
+export function adjustOfferStock(id: string, expected: number, availableKits: number): Promise<OfferDetail> {
+  return apiRequest<OfferDetail>("PATCH", `${one(id)}/stock`, { expectedAvailableKits: expected, availableKits });
+}
+
+export function updateOfferValidity(id: string, validUntil: string): Promise<OfferDetail> {
+  return apiRequest<OfferDetail>("PATCH", `${one(id)}/validity`, { validUntil });
 }

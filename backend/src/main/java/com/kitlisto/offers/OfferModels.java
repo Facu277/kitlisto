@@ -14,6 +14,17 @@ import java.util.UUID;
 public final class OfferModels {
 
     public static final String DRAFT = "DRAFT";
+    public static final String PUBLISHED = "PUBLISHED";
+    public static final String PAUSED = "PAUSED";
+    public static final String OUT_OF_STOCK = "OUT_OF_STOCK";
+    public static final String EXPIRED = "EXPIRED";
+    public static final String ARCHIVED = "ARCHIVED";
+    /** Motivos de pausa (offer_paused_reason_chk). */
+    public static final String PAUSED_MANUAL = "MANUAL";
+    public static final String PAUSED_LIST_CHANGED = "LIST_CHANGED";
+    public static final String PAUSED_LIST_UNAVAILABLE = "LIST_UNAVAILABLE";
+    /** Tope de kits declarables por oferta (stock manual). */
+    public static final int MAX_STOCK = 100_000;
     public static final String CURRENCY = "ARS";
     /** Maximo de lineas por oferta (igual al maximo de articulos de una version de lista). */
     public static final int MAX_LINES = 200;
@@ -30,7 +41,17 @@ public final class OfferModels {
     public record Offer(UUID id, UUID listVersionId, String title, String description, String status, BigDecimal price,
                         String currency, int availableKits, LocalDate validFrom, LocalDate validUntil,
                         boolean payAtStore, Deposit deposit, boolean payOnline, int revision, Instant createdAt,
-                        Instant updatedAt) {
+                        Instant updatedAt, String pausedReason, Instant publishedAt) {
+
+        /** Publicada, sin stock o vencida: el kit esta congelado y solo cambian el stock y la fecha de fin. */
+        public boolean live() {
+            return PUBLISHED.equals(status) || OUT_OF_STOCK.equals(status) || EXPIRED.equals(status);
+        }
+
+        /** Borrador o pausada: se editan el kit y los datos comerciales. */
+        public boolean editable() {
+            return DRAFT.equals(status) || PAUSED.equals(status);
+        }
     }
 
     /** Linea del kit: producto y cantidad para el articulo en esa posicion de la lista. */
@@ -51,7 +72,8 @@ public final class OfferModels {
     /**
      * Articulo de la lista visto desde la oferta: lo que pide la lista, los productos que la libreria puede usar
      * (principal y sustitutos de sus equivalencias, solo activos) y la linea elegida (product/quantity, o null si el
-     * articulo no esta en el kit). Si la lista ya no es visible, los datos del articulo son null.
+     * articulo no esta en el kit). Si la lista ya no es visible, los datos del articulo son null. En una oferta
+     * publicada (o archivada despues de publicarse) {@code product} es la copia congelada al publicar.
      */
     public record ItemView(int position, SupplyCategory category, String description, Integer requestedQuantity,
                            Boolean mandatory, String notes, List<ProductSummary> options, ProductSummary product,
@@ -62,8 +84,9 @@ public final class OfferModels {
     public record Readiness(boolean ready, List<String> missing, int mandatoryMissing) {
     }
 
+    /** {@code frozen}: los productos de las lineas son la copia del momento de publicar. */
     public record OfferDetail(Offer offer, PublishedListSummary list, boolean listCurrent, List<UUID> storeIds,
-                              List<ItemView> items, BigDecimal suggestedPrice, Readiness readiness) {
+                              List<ItemView> items, BigDecimal suggestedPrice, Readiness readiness, boolean frozen) {
     }
 
     public record OfferSummary(Offer offer, PublishedListSummary list, int lineCount) {

@@ -5,16 +5,21 @@ import com.kitlisto.offers.OfferModels.DepositType;
 import com.kitlisto.offers.OfferModels.Line;
 import com.kitlisto.offers.OfferModels.Offer;
 import com.kitlisto.offers.OfferModels.Settings;
+import com.kitlisto.catalog.ProductLookup.ProductSummary;
 import com.kitlisto.shared.DataOrigin;
+import com.kitlisto.shared.SupplyCategory;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Date;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -24,7 +29,7 @@ class OfferRepository {
 
     private static final String COLUMNS = "id, list_version_id, title, description, status, price, currency, "
             + "available_kits, valid_from, valid_until, pay_at_store, deposit_type, deposit_value, pay_online, revision, "
-            + "created_at, updated_at";
+            + "created_at, updated_at, paused_reason, published_at";
 
     private static final RowMapper<Offer> MAPPER = (rs, n) -> {
         String depositType = rs.getString("deposit_type");
@@ -35,13 +40,18 @@ class OfferRepository {
                 depositType == null ? null : new Deposit(DepositType.valueOf(depositType), rs.getBigDecimal("deposit_value")),
                 rs.getBoolean("pay_online"), rs.getInt("revision"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant(), rs.getString("paused_reason"),
+                instant(rs.getObject("published_at", OffsetDateTime.class)));
     };
 
     private final JdbcClient jdbc;
 
     OfferRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    private static Instant instant(OffsetDateTime value) {
+        return value == null ? null : value.toInstant();
     }
 
     private static LocalDate date(Date value) {
@@ -119,13 +129,68 @@ class OfferRepository {
     }
 
     void replaceLines(UUID tenantId, Offer offer, List<Line> lines) {
+        replaceLines(tenantId, offer, lines, Map.of());
+    }
+
+    /**
+     * Reemplaza las lineas; con {@code frozen} (por id de producto) guarda ademas la copia del producto. Sin UPDATE
+     * sobre offer_item: congelar al publicar tambien reescribe las lineas.
+     */
+    void replaceLines(UUID tenantId, Offer offer, List<Line> lines, Map<UUID, ProductSummary> frozen) {
         jdbc.sql("DELETE FROM offer_item WHERE tenant_id = ? AND offer_id = ?").param(tenantId).param(offer.id()).update();
         for (Line line : lines) {
+            ProductSummary p = frozen.get(line.productId());
             jdbc.sql("INSERT INTO offer_item (tenant_id, offer_id, list_version_id, item_position, product_id, quantity, "
-                            + "data_origin) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                            + "frozen_sku, frozen_name, frozen_category, frozen_brand, frozen_unit_price, data_origin) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .param(tenantId).param(offer.id()).param(offer.listVersionId()).param(line.position())
-                    .param(line.productId()).param(line.quantity()).param(DataOrigin.SYNTHETIC).update();
+                    .param(line.productId()).param(line.quantity())
+                    .param(p == null ? null : p.sku()).param(p == null ? null : p.name())
+                    .param(p == null ? null : p.category().name()).param(p == null ? null : p.brand())
+                    .param(p == null ? null : p.price()).param(DataOrigin.SYNTHETIC).update();
         }
+    }
+
+    /** Copias congeladas por posicion (solo lineas publicadas). El estado es el del momento de publicar: ACTIVE. */
+    Map<Integer, ProductSummary> frozenProducts(UUID tenantId, UUID offerId, String currency) {
+        Map<Integer, ProductSummary> frozen = new HashMap<>();
+        jdbc.sql("SELECT item_position, product_id, frozen_sku, frozen_name, frozen_category, frozen_brand, "
+                        + "frozen_unit_price FROM offer_item WHERE tenant_id = ? AND offer_id = ? AND frozen_sku IS NOT NULL")
+                .param(tenantId).param(offerId)
+                .query((rs, n) -> frozen.put(rs.getInt("item_position"), new ProductSummary(
+                        rs.getObject("product_id", UUID.class), rs.getString("frozen_sku"), rs.getString("frozen_name"),
+                        SupplyCategory.valueOf(rs.getString("frozen_category")), rs.getString("frozen_brand"),
+                        rs.getBigDecimal("frozen_unit_price"), currency, "ACTIVE")))
+                .list();
+        return frozen;
+    }
+
+    /** Cambia estado y motivo de pausa; {@code publishedAt} no nulo lo actualiza (publicar). Incrementa la revision. */
+    Offer changeStatus(UUID tenantId, UUID id, String status, String pausedReason, Instant publishedAt) {
+        return jdbc.sql("UPDATE offer SET status = ?, paused_reason = ?, published_at = COALESCE(?, published_at), "
+                        + "revision = revision + 1 WHERE id = ? AND tenant_id = ? RETURNING " + COLUMNS)
+                .param(status).param(pausedReason)
+                .param(publishedAt == null ? null : OffsetDateTime.ofInstant(publishedAt, java.time.ZoneOffset.UTC))
+                .param(id).param(tenantId).query(MAPPER).single();
+    }
+
+    /** Fija el stock (y el estado que corresponda) sin tocar la revision: no choca con las ediciones abiertas. */
+    Offer updateStock(UUID tenantId, UUID id, int availableKits, String status) {
+        return jdbc.sql("UPDATE offer SET available_kits = ?, status = ? WHERE id = ? AND tenant_id = ? RETURNING " + COLUMNS)
+                .param(availableKits).param(status).param(id).param(tenantId).query(MAPPER).single();
+    }
+
+    Offer updateValidUntil(UUID tenantId, UUID id, LocalDate validUntil, String status) {
+        return jdbc.sql("UPDATE offer SET valid_until = ?, status = ?, revision = revision + 1 WHERE id = ? AND tenant_id = ? "
+                        + "RETURNING " + COLUMNS)
+                .param(validUntil).param(status).param(id).param(tenantId).query(MAPPER).single();
+    }
+
+    /** Ofertas cuyo estado puede cambiar solo (lista nueva u oculta, vencimiento). Sin bloqueo: se relee al cambiar. */
+    List<Offer> live(UUID tenantId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM offer WHERE tenant_id = ? AND status IN ('PUBLISHED', 'OUT_OF_STOCK', "
+                        + "'EXPIRED')")
+                .param(tenantId).query(MAPPER).list();
     }
 
     List<UUID> storeIds(UUID tenantId, UUID offerId) {

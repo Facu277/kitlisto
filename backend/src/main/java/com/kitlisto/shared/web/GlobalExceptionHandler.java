@@ -57,7 +57,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ConflictException.class)
     ResponseEntity<Object> conflict(ConflictException ex, WebRequest request) {
-        return respond(ex, HttpStatus.CONFLICT, ex.code(), "Conflicto", ex.getMessage(), request);
+        ProblemDetail problem = ProblemResponses.problem(HttpStatus.CONFLICT, ex.code(), "Conflicto", ex.getMessage());
+        ex.properties().forEach(problem::setProperty);
+        return handleExceptionInternal(ex, problem, new HttpHeaders(), HttpStatus.CONFLICT, request);
     }
 
     @ExceptionHandler(InvalidRequestException.class)

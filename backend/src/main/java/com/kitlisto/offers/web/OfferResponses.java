@@ -34,13 +34,13 @@ public final class OfferResponses {
                                 @Schema(type = "string", example = "25000.00") String price, String currency,
                                 int availableKits, LocalDate validFrom, LocalDate validUntil, boolean payAtStore,
                                 DepositResponse deposit, boolean payOnline, int revision, Instant createdAt,
-                                Instant updatedAt) {
+                                Instant updatedAt, String pausedReason, Instant publishedAt) {
 
         static OfferResponse from(Offer o) {
             return new OfferResponse(o.id(), o.listVersionId(), o.title(), o.description(), o.status(), money(o.price()),
                     o.currency(), o.availableKits(), o.validFrom(), o.validUntil(), o.payAtStore(),
                     o.deposit() == null ? null : new DepositResponse(o.deposit().type(), money(o.deposit().value())),
-                    o.payOnline(), o.revision(), o.createdAt(), o.updatedAt());
+                    o.payOnline(), o.revision(), o.createdAt(), o.updatedAt(), o.pausedReason(), o.publishedAt());
         }
     }
 
@@ -68,11 +68,12 @@ public final class OfferResponses {
     public record OfferDetailResponse(OfferResponse offer, PublishedListSummary list, boolean listCurrent,
                                       List<UUID> storeIds, List<ItemResponse> items,
                                       @Schema(type = "string", example = "31200.00") String suggestedPrice,
-                                      Readiness readiness) {
+                                      Readiness readiness, boolean frozen) {
 
         static OfferDetailResponse from(OfferDetail d) {
             return new OfferDetailResponse(OfferResponse.from(d.offer()), d.list(), d.listCurrent(), d.storeIds(),
-                    d.items().stream().map(ItemResponse::from).toList(), money(d.suggestedPrice()), d.readiness());
+                    d.items().stream().map(ItemResponse::from).toList(), money(d.suggestedPrice()), d.readiness(),
+                    d.frozen());
         }
     }
 

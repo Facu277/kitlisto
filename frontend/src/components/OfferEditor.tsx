@@ -7,12 +7,20 @@ import { ApiError } from "@/lib/api";
 import { formatPrice, parsePriceInput, priceToInput } from "@/lib/catalog";
 import { errorMessage } from "@/lib/errors";
 import {
+  adjustOfferStock,
+  archiveOffer,
   getOffer,
+  isEditable,
+  isLive,
   MISSING_LABELS,
   OFFER_LIMITS,
   OFFER_STATUS_LABELS,
+  PAUSED_REASON_LABELS,
+  pauseOffer,
+  publishOffer,
   replaceOfferItems,
   updateOfferSettings,
+  updateOfferValidity,
   type DepositType,
   type OfferDetail,
   type OfferItem,
@@ -36,8 +44,9 @@ function saveErrorMessage(err: unknown, fallback: string): string {
 }
 
 /**
- * Editor de una oferta en borrador: kit (producto y cantidad por artículo), datos comerciales y lo que falta para
- * publicar. Con {@code canEdit} (OWNER) y oferta en borrador permite guardar; el backend valida todo igual.
+ * Editor de una oferta: estado y acciones (publicar, pausar, archivar), stock, kit (producto y cantidad por artículo),
+ * datos comerciales y lo que falta para publicar. Con {@code canEdit} (OWNER): en borrador o pausa se edita todo;
+ * publicada, solo el stock y la fecha de fin. El backend valida todo igual.
  */
 export function OfferEditor({ offerId, canEdit = false }: { offerId: string; canEdit?: boolean }) {
   const router = useRouter();
@@ -83,7 +92,7 @@ export function OfferEditor({ offerId, canEdit = false }: { offerId: string; can
 
   const { detail, stores } = state;
   const { offer, list, readiness } = detail;
-  const editable = canEdit && offer.status === "DRAFT";
+  const editable = canEdit && isEditable(offer.status);
 
   function onSaved(next: OfferDetail, text: string) {
     if (state.kind !== "ready") return;
@@ -97,6 +106,8 @@ export function OfferEditor({ offerId, canEdit = false }: { offerId: string; can
     }
     setNotice({ tone: "error", text: saveErrorMessage(err, fallback) });
   }
+  // El estado cambia el formulario (editable o congelado): se vuelve a montar con los datos nuevos.
+  const formKey = `${offer.status}-${offer.publishedAt ?? ""}`;
 
   return (
     <div className="space-y-6">
@@ -117,7 +128,7 @@ export function OfferEditor({ offerId, canEdit = false }: { offerId: string; can
 
       <section aria-labelledby="publicar" className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 id="publicar" className="mb-2 text-lg font-semibold">
-          Para publicar
+          {isEditable(offer.status) ? "Para publicar" : "Revisión de la oferta"}
         </h2>
         {readiness.ready ? (
           <p className="text-emerald-800">La oferta está completa.</p>
@@ -133,6 +144,14 @@ export function OfferEditor({ offerId, canEdit = false }: { offerId: string; can
         )}
       </section>
 
+      <LifecycleSection
+        detail={detail}
+        canEdit={canEdit}
+        onSaved={onSaved}
+        onError={onError}
+        onInvalid={(text) => setNotice({ tone: "error", text })}
+      />
+
       {notice && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
@@ -143,6 +162,7 @@ export function OfferEditor({ offerId, canEdit = false }: { offerId: string; can
       )}
 
       <KitForm
+        key={`kit-${formKey}`}
         detail={detail}
         editable={editable && list !== null}
         onSaved={(next) => onSaved(next, "Guardamos el kit.")}
@@ -150,6 +170,7 @@ export function OfferEditor({ offerId, canEdit = false }: { offerId: string; can
         onInvalid={(text) => setNotice({ tone: "error", text })}
       />
       <SettingsForm
+        key={`settings-${formKey}`}
         detail={detail}
         stores={stores}
         editable={editable}
@@ -226,6 +247,11 @@ function KitForm({
       <h2 id="kit" className="text-lg font-semibold">
         Kit
       </h2>
+      {detail.frozen && (
+        <p className="text-slate-600">
+          Productos y precios congelados al publicar: los cambios del catálogo no afectan esta oferta.
+        </p>
+      )}
       <p>
         Precio sugerido (suma del catálogo):{" "}
         <strong>{formatPrice(detail.suggestedPrice, detail.offer.currency)}</strong>
@@ -548,6 +574,195 @@ function SettingsForm({
           )}
         </fieldset>
       </form>
+    </section>
+  );
+}
+
+const SECONDARY = "rounded-md border border-slate-300 px-4 py-2 font-medium hover:bg-slate-50 disabled:opacity-50";
+
+/** Estado, motivo de pausa y acciones del ciclo de vida, stock y fecha de fin. */
+function LifecycleSection({
+  detail,
+  canEdit,
+  onSaved,
+  onError,
+  onInvalid,
+}: {
+  detail: OfferDetail;
+  canEdit: boolean;
+  onSaved: (next: OfferDetail, text: string) => void;
+  onError: (err: unknown, fallback: string) => void;
+  onInvalid: (text: string) => void;
+}) {
+  const { offer, readiness } = detail;
+  const [busy, setBusy] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [stock, setStock] = useState(String(offer.availableKits));
+  const [validUntil, setValidUntil] = useState(offer.validUntil ?? "");
+  const archived = offer.status === "ARCHIVED";
+
+  async function run(action: () => Promise<OfferDetail>, success: string, fallback: string) {
+    setBusy(true);
+    try {
+      const next = await action();
+      setStock(String(next.offer.availableKits));
+      setValidUntil(next.offer.validUntil ?? "");
+      onSaved(next, success);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "OFFER_NOT_READY") {
+        onInvalid("A la oferta le faltan datos para publicarse: revisá la lista de arriba y recargá si no coincide.");
+      } else {
+        onError(err, fallback);
+      }
+    } finally {
+      setBusy(false);
+      setConfirmArchive(false);
+    }
+  }
+
+  function onStock(event: FormEvent) {
+    event.preventDefault();
+    const value = Number(stock);
+    if (!/^\d+$/.test(stock.trim()) || value > OFFER_LIMITS.stockMax) {
+      onInvalid(`El stock debe ser un número entero entre 0 y ${OFFER_LIMITS.stockMax}.`);
+      return;
+    }
+    void run(
+      () => adjustOfferStock(offer.id, offer.availableKits, value),
+      "Guardamos el stock.",
+      "No pudimos guardar el stock.",
+    );
+  }
+
+  function onValidity(event: FormEvent) {
+    event.preventDefault();
+    if (!validUntil) {
+      onInvalid("Elegí la fecha de fin de la vigencia.");
+      return;
+    }
+    if (offer.validFrom && validUntil < offer.validFrom) {
+      onInvalid("La fecha de fin de la vigencia no puede ser anterior a la de inicio.");
+      return;
+    }
+    void run(
+      () => updateOfferValidity(offer.id, validUntil),
+      "Guardamos la fecha de fin.",
+      "No pudimos guardar la fecha de fin.",
+    );
+  }
+
+  return (
+    <section aria-labelledby="estado" className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 id="estado" className="text-lg font-semibold">
+        Estado: {OFFER_STATUS_LABELS[offer.status]}
+      </h2>
+      {offer.status === "PAUSED" && offer.pausedReason && (
+        <p className="text-amber-900">Pausada. {PAUSED_REASON_LABELS[offer.pausedReason]}</p>
+      )}
+      {offer.status === "EXPIRED" && (
+        <p className="text-amber-900">Venció: extendé la fecha de fin para reactivarla.</p>
+      )}
+      {offer.status === "OUT_OF_STOCK" && (
+        <p className="text-amber-900">Sin stock: los compradores no pueden reservarla hasta que cargues kits.</p>
+      )}
+      {archived && <p className="text-slate-600">Archivada: queda como historial y no se puede reactivar.</p>}
+
+      {canEdit && !archived && (
+        <div className="flex flex-wrap items-center gap-3">
+          {isEditable(offer.status) && (
+            <button
+              type="button"
+              disabled={busy || !readiness.ready}
+              onClick={() =>
+                void run(
+                  () => publishOffer(offer.id, offer.revision),
+                  "Publicamos la oferta.",
+                  "No pudimos publicar la oferta.",
+                )
+              }
+              className={PRIMARY}
+            >
+              Publicar
+            </button>
+          )}
+          {isLive(offer.status) && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run(() => pauseOffer(offer.id), "Pausamos la oferta.", "No pudimos pausar la oferta.")
+              }
+              className={SECONDARY}
+            >
+              Pausar
+            </button>
+          )}
+          {!confirmArchive ? (
+            <button type="button" disabled={busy} onClick={() => setConfirmArchive(true)} className={SECONDARY}>
+              Archivar
+            </button>
+          ) : (
+            <span role="group" aria-label="Confirmar archivo" className="flex flex-wrap items-center gap-2">
+              <span className="text-sm">¿Archivar definitivamente? No se puede deshacer.</span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => archiveOffer(offer.id), "Archivamos la oferta.", "No pudimos archivar la oferta.")
+                }
+                className="rounded-md bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:opacity-50"
+              >
+                Sí, archivar
+              </button>
+              <button type="button" onClick={() => setConfirmArchive(false)} className={SECONDARY}>
+                Cancelar
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-6">
+        <form onSubmit={onStock} className="flex items-end gap-2" noValidate>
+          <label className="flex flex-col text-sm">
+            Kits disponibles
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={OFFER_LIMITS.stockMax}
+              value={stock}
+              disabled={!canEdit || archived || busy}
+              onChange={(e) => setStock(e.target.value)}
+              className={`${INPUT} w-28`}
+            />
+          </label>
+          {canEdit && !archived && (
+            <button type="submit" disabled={busy} className={SECONDARY}>
+              Guardar stock
+            </button>
+          )}
+        </form>
+        {isLive(offer.status) && (
+          <form onSubmit={onValidity} className="flex items-end gap-2" noValidate>
+            <label className="flex flex-col text-sm">
+              Fecha de fin
+              <input
+                type="date"
+                value={validUntil}
+                disabled={!canEdit || busy}
+                onChange={(e) => setValidUntil(e.target.value)}
+                className={INPUT}
+              />
+            </label>
+            {canEdit && (
+              <button type="submit" disabled={busy} className={SECONDARY}>
+                Guardar fecha de fin
+              </button>
+            )}
+          </form>
+        )}
+      </div>
     </section>
   );
 }

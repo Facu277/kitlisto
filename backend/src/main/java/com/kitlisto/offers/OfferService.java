@@ -1,5 +1,6 @@
 package com.kitlisto.offers;
 
+import com.kitlisto.audit.ActorType;
 import com.kitlisto.audit.AuditEvent;
 import com.kitlisto.audit.AuditLog;
 import com.kitlisto.audit.AuditOutcome;
@@ -48,7 +49,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Casos de uso de ofertas (4a: borradores). La version de lista debe ser visible para la libreria (si deja de serlo,
+ * Casos de uso de ofertas. 4a: borradores. 4b: publicar (congela el kit), pausar, archivar (definitivo), stock manual
+ * y fecha de fin. El estado de las ofertas publicadas depende tambien de la lista (version nueva u oculta: pausa
+ * automatica) y de la fecha (vencida): se reconcilia y se guarda cada vez que la libreria lee o actua sobre ellas. La version de lista debe ser visible para la libreria (si deja de serlo,
  * la oferta se sigue leyendo pero no se puede editar su kit). Cada linea usa el principal o un sustituto activo de
  * las equivalencias del articulo; las sucursales deben ser propias y activas. Las ediciones usan control de
  * concurrencia por {@code revision}. Los textos nunca van a la auditoria.
@@ -81,9 +84,17 @@ public class OfferService {
 
     // ---------------------------------------------------------------- lectura
 
-    @TenantTransactional(readOnly = true)
+    /** Lista con estados al dia: antes reconcilia las ofertas publicadas cuyo estado cambio (no es solo lectura). */
     public PageResult<OfferSummary> list(String status, UUID listVersionId, int page, int size) {
         TenantContext ctx = TenantContextHolder.require();
+        Map<UUID, Optional<Boolean>> listState = new HashMap<>();
+        LocalDate today = today();
+        for (Offer live : offers.live(ctx.tenantId())) {
+            Target target = target(live, listState.computeIfAbsent(live.listVersionId(), this::listCurrent), today);
+            if (target.differsFrom(live)) {
+                reconcile(ctx, locked(ctx, live.id()));
+            }
+        }
         long total = offers.count(ctx.tenantId(), status, listVersionId);
         Map<UUID, Optional<PublishedListSummary>> lists = new HashMap<>();
         List<OfferSummary> items = offers.list(ctx.tenantId(), status, listVersionId, size, (long) page * size).stream()
@@ -93,10 +104,12 @@ public class OfferService {
         return PageResult.of(items, page, size, total);
     }
 
-    @TenantTransactional(readOnly = true)
     public OfferDetail get(UUID id) {
         TenantContext ctx = TenantContextHolder.require();
         Offer offer = offers.findById(ctx.tenantId(), id, false).orElseThrow(ResourceNotFoundException::new);
+        if (target(offer, listCurrent(offer.listVersionId()), today()).differsFrom(offer)) {
+            offer = reconcile(ctx, locked(ctx, id));
+        }
         return detail(ctx, offer);
     }
 
@@ -184,17 +197,191 @@ public class OfferService {
         return detail(ctx, updated);
     }
 
+    // ---------------------------------------------------------------- ciclo de vida (4b)
+
+    /** Publica un borrador o una oferta pausada completa: congela los productos del kit. Sin stock queda OUT_OF_STOCK. */
+    public OfferDetail publish(UUID id, int expectedRevision) {
+        TenantContext ctx = TenantContextHolder.require();
+        Offer current = reconcile(ctx, locked(ctx, id));
+        if (!current.editable()) {
+            throw transition("Solo se publican ofertas en borrador o pausadas.");
+        }
+        checkRevision(current, expectedRevision);
+        Readiness readiness = detail(ctx, current).readiness();
+        if (!readiness.ready()) {
+            throw new ConflictException(ErrorCodes.OFFER_NOT_READY, "A la oferta le faltan datos para publicarse.",
+                    Map.of("missing", readiness.missing()));
+        }
+        List<Line> lines = offers.lines(ctx.tenantId(), current.id());
+        offers.replaceLines(ctx.tenantId(), current, lines,
+                products.findByIds(lines.stream().map(Line::productId).toList()));
+        String status = current.availableKits() > 0 ? OfferModels.PUBLISHED : OfferModels.OUT_OF_STOCK;
+        Offer published = offers.changeStatus(ctx.tenantId(), current.id(), status, null, clock.instant());
+        audit.record(AuditEvent.of("OFFER_PUBLISHED", AuditOutcome.SUCCESS, ctx.tenantId(), ctx.userId(), "offer",
+                current.id(), Map.of("status", status, "lines", lines.size(), "revision", published.revision())));
+        return detail(ctx, published);
+    }
+
+    /** Pausa manual de una oferta publicada, sin stock o vencida. Pausada, vuelve a editarse. */
+    public OfferDetail pause(UUID id) {
+        TenantContext ctx = TenantContextHolder.require();
+        Offer current = reconcile(ctx, locked(ctx, id));
+        if (!current.live()) {
+            throw transition("Solo se pausan ofertas publicadas, sin stock o vencidas.");
+        }
+        Offer paused = offers.changeStatus(ctx.tenantId(), current.id(), OfferModels.PAUSED, OfferModels.PAUSED_MANUAL,
+                null);
+        audit.record(AuditEvent.of("OFFER_PAUSED", AuditOutcome.SUCCESS, ctx.tenantId(), ctx.userId(), "offer",
+                current.id(), Map.of("from", current.status(), "revision", paused.revision())));
+        return detail(ctx, paused);
+    }
+
+    /** Archiva la oferta (definitivo). */
+    public OfferDetail archive(UUID id) {
+        TenantContext ctx = TenantContextHolder.require();
+        Offer current = locked(ctx, id);
+        if (OfferModels.ARCHIVED.equals(current.status())) {
+            throw transition("La oferta ya está archivada.");
+        }
+        Offer archived = offers.changeStatus(ctx.tenantId(), current.id(), OfferModels.ARCHIVED, null, null);
+        audit.record(AuditEvent.of("OFFER_ARCHIVED", AuditOutcome.SUCCESS, ctx.tenantId(), ctx.userId(), "offer",
+                current.id(), Map.of("from", current.status(), "revision", archived.revision())));
+        return detail(ctx, archived);
+    }
+
+    /**
+     * Fija el stock de kits. {@code expected} es el valor que vio quien edita: si cambio (otro ajuste o, desde la
+     * Fase 5, una reserva), 409 STOCK_CHANGED. Publicada pasa a sin stock con 0 y vuelve con stock.
+     */
+    public OfferDetail adjustStock(UUID id, int expected, int availableKits) {
+        TenantContext ctx = TenantContextHolder.require();
+        if (availableKits < 0 || availableKits > OfferModels.MAX_STOCK) {
+            throw invalid("El stock debe ser un número entero entre 0 y " + OfferModels.MAX_STOCK + ".");
+        }
+        Offer current = reconcile(ctx, locked(ctx, id));
+        if (OfferModels.ARCHIVED.equals(current.status())) {
+            throw transition("No se puede cambiar el stock de una oferta archivada.");
+        }
+        if (current.availableKits() != expected) {
+            throw new ConflictException(ErrorCodes.STOCK_CHANGED,
+                    "El stock cambió desde que lo viste. Recargá la oferta para ver el valor actual.");
+        }
+        String status = current.status();
+        if (OfferModels.PUBLISHED.equals(status) || OfferModels.OUT_OF_STOCK.equals(status)) {
+            status = availableKits > 0 ? OfferModels.PUBLISHED : OfferModels.OUT_OF_STOCK;
+        }
+        Offer updated = offers.updateStock(ctx.tenantId(), current.id(), availableKits, status);
+        audit.record(AuditEvent.of("OFFER_STOCK_ADJUSTED", AuditOutcome.SUCCESS, ctx.tenantId(), ctx.userId(), "offer",
+                current.id(), Map.of("previous", current.availableKits(), "current", availableKits,
+                        "status", status)));
+        return detail(ctx, updated);
+    }
+
+    /** Cambia la fecha de fin de una oferta publicada, sin stock o vencida; extenderla reactiva una vencida. */
+    public OfferDetail updateValidUntil(UUID id, LocalDate validUntil) {
+        TenantContext ctx = TenantContextHolder.require();
+        Offer current = reconcile(ctx, locked(ctx, id));
+        if (!current.live()) {
+            throw transition("La fecha de fin se cambia así solo en ofertas publicadas; en borrador o pausa, editá los datos.");
+        }
+        if (current.validFrom() != null && validUntil.isBefore(current.validFrom())) {
+            throw invalid("La fecha de fin de la vigencia no puede ser anterior a la de inicio.");
+        }
+        String status;
+        if (validUntil.isBefore(today())) {
+            status = OfferModels.EXPIRED;
+        } else {
+            status = current.availableKits() > 0 ? OfferModels.PUBLISHED : OfferModels.OUT_OF_STOCK;
+        }
+        Offer updated = offers.updateValidUntil(ctx.tenantId(), current.id(), validUntil, status);
+        audit.record(AuditEvent.of("OFFER_VALIDITY_UPDATED", AuditOutcome.SUCCESS, ctx.tenantId(), ctx.userId(),
+                "offer", current.id(), Map.of("from", current.status(), "status", status,
+                        "revision", updated.revision())));
+        return detail(ctx, updated);
+    }
+
     // ---------------------------------------------------------------- reglas internas
 
-    private Offer editable(TenantContext ctx, UUID id, int expectedRevision) {
-        Offer current = offers.findById(ctx.tenantId(), id, true).orElseThrow(ResourceNotFoundException::new);
-        if (!OfferModels.DRAFT.equals(current.status())) {
-            throw new ConflictException(ErrorCodes.OFFER_NOT_EDITABLE, "Solo se pueden editar ofertas en borrador.");
+    /** Estado que corresponde a una oferta publicada segun su lista y la fecha. */
+    private record Target(String status, String pausedReason) {
+
+        boolean differsFrom(Offer offer) {
+            return !status.equals(offer.status()) || !java.util.Objects.equals(pausedReason, offer.pausedReason());
         }
+    }
+
+    /**
+     * Para ofertas publicadas, sin stock o vencidas: lista oculta o con version nueva = pausa automatica; fecha de fin
+     * pasada = vencida; si no, publicada o sin stock segun el stock. Las demas conservan su estado.
+     */
+    private static Target target(Offer offer, Optional<Boolean> listCurrent, LocalDate today) {
+        if (!offer.live()) {
+            return new Target(offer.status(), offer.pausedReason());
+        }
+        if (listCurrent.isEmpty()) {
+            return new Target(OfferModels.PAUSED, OfferModels.PAUSED_LIST_UNAVAILABLE);
+        }
+        if (!listCurrent.get()) {
+            return new Target(OfferModels.PAUSED, OfferModels.PAUSED_LIST_CHANGED);
+        }
+        if (offer.validUntil() != null && offer.validUntil().isBefore(today)) {
+            return new Target(OfferModels.EXPIRED, null);
+        }
+        return new Target(offer.availableKits() > 0 ? OfferModels.PUBLISHED : OfferModels.OUT_OF_STOCK, null);
+    }
+
+    /** Guarda el estado que corresponde (oferta ya bloqueada) y lo audita como accion del sistema. */
+    private Offer reconcile(TenantContext ctx, Offer offer) {
+        Target target = target(offer, listCurrent(offer.listVersionId()), today());
+        if (!target.differsFrom(offer)) {
+            return offer;
+        }
+        Offer updated = offers.changeStatus(ctx.tenantId(), offer.id(), target.status(), target.pausedReason(), null);
+        String action = switch (target.status()) {
+            case OfferModels.PAUSED -> "OFFER_AUTO_PAUSED";
+            case OfferModels.EXPIRED -> "OFFER_EXPIRED";
+            default -> "OFFER_STATUS_SYNCED";
+        };
+        Map<String, Object> metadata = new HashMap<>(Map.of("from", offer.status(), "status", target.status()));
+        if (target.pausedReason() != null) {
+            metadata.put("reason", target.pausedReason());
+        }
+        audit.record(AuditEvent.of(action, AuditOutcome.SUCCESS, ActorType.SYSTEM, ctx.tenantId(), null, "offer",
+                offer.id(), metadata));
+        return updated;
+    }
+
+    /** Vacio si la version no es visible; si no, si es la vigente. */
+    private Optional<Boolean> listCurrent(UUID versionId) {
+        return publishedLists.find(versionId).map(d -> d.current());
+    }
+
+    private Offer locked(TenantContext ctx, UUID id) {
+        return offers.findById(ctx.tenantId(), id, true).orElseThrow(ResourceNotFoundException::new);
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ZONE));
+    }
+
+    private static ConflictException transition(String message) {
+        return new ConflictException(ErrorCodes.INVALID_OFFER_TRANSITION, message);
+    }
+
+    private static void checkRevision(Offer current, int expectedRevision) {
         if (current.revision() != expectedRevision) {
             throw new ConflictException(ErrorCodes.REVISION_CONFLICT,
                     "La oferta cambió desde que la abriste. Recargala para ver la versión actual.");
         }
+    }
+
+    private Offer editable(TenantContext ctx, UUID id, int expectedRevision) {
+        Offer current = reconcile(ctx, locked(ctx, id));
+        if (!current.editable()) {
+            throw new ConflictException(ErrorCodes.OFFER_NOT_EDITABLE,
+                    "Solo se editan ofertas en borrador o pausadas. Pausá la oferta para cambiar el kit o el precio.");
+        }
+        checkRevision(current, expectedRevision);
         return current;
     }
 
@@ -250,7 +437,17 @@ public class OfferService {
     private OfferDetail detail(TenantContext ctx, Offer offer) {
         List<Line> lines = offers.lines(ctx.tenantId(), offer.id());
         List<UUID> storeIds = offers.storeIds(ctx.tenantId(), offer.id());
-        Map<UUID, ProductSummary> lineProducts = products.findByIds(lines.stream().map(Line::productId).toList());
+        Map<UUID, ProductSummary> liveProducts = products.findByIds(lines.stream().map(Line::productId).toList());
+        // Publicada (o archivada despues de publicarse): se muestra la copia congelada al publicar.
+        Map<Integer, ProductSummary> frozen = offer.editable() ? Map.of()
+                : offers.frozenProducts(ctx.tenantId(), offer.id(), offer.currency());
+        Map<Integer, ProductSummary> productAt = new HashMap<>();
+        lines.forEach(l -> {
+            ProductSummary p = frozen.containsKey(l.position()) ? frozen.get(l.position()) : liveProducts.get(l.productId());
+            if (p != null) {
+                productAt.put(l.position(), p);
+            }
+        });
         Map<Integer, Line> byPosition = new LinkedHashMap<>();
         lines.forEach(l -> byPosition.put(l.position(), l));
         Optional<VersionMapping> mapping = visibleMapping(offer.listVersionId());
@@ -266,7 +463,7 @@ public class OfferService {
             for (ItemMapping item : mapping.get().items()) {
                 Line line = byPosition.get(item.position());
                 List<ProductSummary> options = options(item);
-                ProductSummary product = line == null ? null : lineProducts.get(line.productId());
+                ProductSummary product = line == null ? null : productAt.get(line.position());
                 if (line == null && item.mandatory()) {
                     mandatoryMissing++;
                 }
@@ -280,12 +477,12 @@ public class OfferService {
             missing.add("LIST_UNAVAILABLE");
             for (Line line : lines) {
                 items.add(new ItemView(line.position(), null, null, null, null, null, List.of(),
-                        lineProducts.get(line.productId()), line.quantity()));
+                        productAt.get(line.position()), line.quantity()));
             }
         }
         BigDecimal suggested = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
         for (Line line : lines) {
-            ProductSummary product = lineProducts.get(line.productId());
+            ProductSummary product = productAt.get(line.position());
             if (product != null) {
                 suggested = suggested.add(product.price().multiply(BigDecimal.valueOf(line.quantity())));
             }
@@ -315,11 +512,11 @@ public class OfferService {
         }
         if (offer.validUntil() == null) {
             missing.add("VALIDITY_MISSING");
-        } else if (offer.validUntil().isBefore(LocalDate.now(clock.withZone(ZONE)))) {
+        } else if (offer.validUntil().isBefore(today())) {
             missing.add("VALIDITY_EXPIRED");
         }
         return new OfferDetail(offer, mapping.map(VersionMapping::list).orElse(null),
                 mapping.map(VersionMapping::current).orElse(false), storeIds, items, suggested,
-                new Readiness(missing.isEmpty(), List.copyOf(missing), mandatoryMissing));
+                new Readiness(missing.isEmpty(), List.copyOf(missing), mandatoryMissing), !frozen.isEmpty());
     }
 }

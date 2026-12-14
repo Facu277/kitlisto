@@ -1,5 +1,6 @@
 package com.kitlisto.offers.web;
 
+import com.kitlisto.offers.OfferModels;
 import com.kitlisto.offers.OfferModels.DepositType;
 import com.kitlisto.shared.SafeText;
 import jakarta.validation.Valid;
@@ -56,6 +57,19 @@ public final class OfferRequests {
     }
 
     public record LineRequest(@Min(1) @Max(500) int position, @NotNull UUID productId, @Min(1) @Max(999) int quantity) {
+    }
+
+    /** Publicar lo que se vio: la revision debe coincidir. */
+    public record PublishOfferRequest(@NotNull @Min(0) Integer revision) {
+    }
+
+    /** Stock absoluto; {@code expectedAvailableKits} es el valor que vio quien edita (409 STOCK_CHANGED si cambio). */
+    public record StockRequest(@NotNull @Min(0) @Max(OfferModels.MAX_STOCK) Integer expectedAvailableKits,
+                               @NotNull @Min(0) @Max(OfferModels.MAX_STOCK) Integer availableKits) {
+    }
+
+    /** Nueva fecha de fin de una oferta publicada, sin stock o vencida. */
+    public record ValidityRequest(@NotNull LocalDate validUntil) {
     }
 
     /** Reemplazo completo de las lineas del kit. */

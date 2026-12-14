@@ -49,6 +49,8 @@ function detail(overrides: Partial<OfferDetail> = {}): OfferDetail {
       revision: 3,
       createdAt: "2026-12-01T00:00:00Z",
       updatedAt: "2026-12-01T00:00:00Z",
+      pausedReason: null,
+      publishedAt: null,
     },
     list: LIST,
     listCurrent: true,
@@ -83,6 +85,7 @@ function detail(overrides: Partial<OfferDetail> = {}): OfferDetail {
       missing: ["PRICE_MISSING", "STORE_MISSING", "PAYMENT_MISSING", "VALIDITY_MISSING"],
       mandatoryMissing: 0,
     },
+    frozen: false,
     ...overrides,
   };
 }
@@ -285,5 +288,144 @@ describe("OfferEditor", () => {
     installFakeFetch({ [`GET ${OFFERS}/o1`]: problem(404, "NOT_FOUND"), [STORES]: json(200, []) });
     render(<OfferEditor offerId="o1" />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Esta oferta no existe.");
+  });
+});
+
+describe("OfferEditor: ciclo de vida", () => {
+  const READY = { ready: true, missing: [], mandatoryMissing: 0 };
+  const withOffer = (changes: Partial<OfferDetail["offer"]>, extra: Partial<OfferDetail> = {}) =>
+    detail({ offer: { ...detail().offer, ...changes }, ...extra });
+
+  it("publica una oferta completa enviando la revisión vista", async () => {
+    const published = withOffer(
+      { status: "OUT_OF_STOCK", revision: 4, publishedAt: "2026-12-14T12:00:00Z" },
+      { frozen: true, readiness: READY },
+    );
+    const { calls } = installFakeFetch({
+      [`GET ${OFFERS}/o1`]: json(200, withOffer({}, { readiness: READY })),
+      [STORES]: json(200, [STORE]),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      [`POST ${OFFERS}/o1/publish`]: json(200, published),
+    });
+    render(<OfferEditor offerId="o1" canEdit />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Publicar" }));
+    expect(await screen.findByText("Publicamos la oferta.")).toBeInTheDocument();
+    expect(JSON.parse(calls.find((c) => c.method === "POST")!.init.body as string)).toEqual({ revision: 3 });
+    expect(screen.getByRole("heading", { name: "Estado: Sin stock" })).toBeInTheDocument();
+    expect(screen.getByText(/congelados al publicar/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Cantidad del artículo 1")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Guardar datos" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+  });
+
+  it("no deja publicar si falta algo", async () => {
+    installFakeFetch({ [`GET ${OFFERS}/o1`]: json(200, detail()), [STORES]: json(200, [STORE]) });
+    render(<OfferEditor offerId="o1" canEdit />);
+    expect(await screen.findByRole("button", { name: "Publicar" })).toBeDisabled();
+  });
+
+  it("ajusta el stock con el valor visto y avisa si cambió", async () => {
+    const live = withOffer(
+      { status: "PUBLISHED", availableKits: 5, publishedAt: "2026-12-14T12:00:00Z" },
+      { frozen: true },
+    );
+    const { calls } = installFakeFetch({
+      [`GET ${OFFERS}/o1`]: json(200, live),
+      [STORES]: json(200, [STORE]),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      [`PATCH ${OFFERS}/o1/stock`]: problem(409, "STOCK_CHANGED"),
+    });
+    render(<OfferEditor offerId="o1" canEdit />);
+
+    const stock = await screen.findByLabelText("Kits disponibles");
+    await userEvent.clear(stock);
+    await userEvent.type(stock, "-1");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar stock" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("entre 0 y 100000");
+
+    await userEvent.clear(stock);
+    await userEvent.type(stock, "0");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar stock" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("El stock cambió desde que lo viste");
+    expect(JSON.parse(calls.find((c) => c.method === "PATCH")!.init.body as string)).toEqual({
+      expectedAvailableKits: 5,
+      availableKits: 0,
+    });
+  });
+
+  it("pausada muestra el motivo y vuelve a ser editable", async () => {
+    installFakeFetch({
+      [`GET ${OFFERS}/o1`]: json(200, withOffer({ status: "PAUSED", pausedReason: "LIST_CHANGED", publishedAt: "x" })),
+      [STORES]: json(200, [STORE]),
+    });
+    render(<OfferEditor offerId="o1" canEdit />);
+    expect(await screen.findByText(/publicó una versión nueva de la lista/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar kit" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pausar" })).not.toBeInTheDocument();
+  });
+
+  it("vencida: extender la fecha de fin la reactiva", async () => {
+    const expired = withOffer(
+      { status: "EXPIRED", availableKits: 2, validUntil: "2026-12-01", publishedAt: "x" },
+      { frozen: true },
+    );
+    const { calls } = installFakeFetch({
+      [`GET ${OFFERS}/o1`]: json(200, expired),
+      [STORES]: json(200, [STORE]),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      [`PATCH ${OFFERS}/o1/validity`]: json(
+        200,
+        withOffer(
+          { status: "PUBLISHED", availableKits: 2, validUntil: "2027-03-31", publishedAt: "x" },
+          { frozen: true },
+        ),
+      ),
+    });
+    render(<OfferEditor offerId="o1" canEdit />);
+
+    expect(await screen.findByText(/Venció/)).toBeInTheDocument();
+    const end = screen.getByLabelText("Fecha de fin");
+    await userEvent.clear(end);
+    await userEvent.type(end, "2027-03-31");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar fecha de fin" }));
+    expect(await screen.findByRole("heading", { name: "Estado: Publicada" })).toBeInTheDocument();
+    expect(JSON.parse(calls.find((c) => c.method === "PATCH")!.init.body as string)).toEqual({
+      validUntil: "2027-03-31",
+    });
+  });
+
+  it("archivar pide confirmación y es definitivo", async () => {
+    const { calls } = installFakeFetch({
+      [`GET ${OFFERS}/o1`]: json(200, detail()),
+      [STORES]: json(200, [STORE]),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      [`POST ${OFFERS}/o1/archive`]: json(200, withOffer({ status: "ARCHIVED" })),
+    });
+    render(<OfferEditor offerId="o1" canEdit />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Archivar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "Archivar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sí, archivar" }));
+    expect(await screen.findByText(/no se puede reactivar/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Archivar" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Kits disponibles")).toBeDisabled();
+  });
+
+  it("el personal ve el estado y el stock sin acciones", async () => {
+    installFakeFetch({
+      [`GET ${OFFERS}/o1`]: json(
+        200,
+        withOffer({ status: "PUBLISHED", availableKits: 3, publishedAt: "x" }, { frozen: true }),
+      ),
+      [STORES]: json(200, [STORE]),
+    });
+    render(<OfferEditor offerId="o1" />);
+    expect(await screen.findByRole("heading", { name: "Estado: Publicada" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Kits disponibles")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Pausar|Archivar|Guardar/ })).not.toBeInTheDocument();
   });
 });
