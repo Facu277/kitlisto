@@ -18,6 +18,7 @@ import com.kitlisto.offers.OfferModels.OfferDetail;
 import com.kitlisto.offers.OfferModels.OfferSummary;
 import com.kitlisto.offers.OfferModels.Readiness;
 import com.kitlisto.offers.OfferModels.Settings;
+import com.kitlisto.offers.OfferModels.Substitute;
 import com.kitlisto.schoollists.PublishedListService;
 import com.kitlisto.schoollists.SchoolListModels.PublishedListSummary;
 import com.kitlisto.shared.ConflictException;
@@ -213,8 +214,19 @@ public class OfferService {
                     Map.of("missing", readiness.missing()));
         }
         List<Line> lines = offers.lines(ctx.tenantId(), current.id());
+        // Sustitutos: las otras opciones activas del articulo (la lista es visible: la oferta esta completa).
+        Map<Integer, List<Substitute>> substitutes = new HashMap<>();
+        Map<Integer, ItemMapping> items = visibleMapping(current.listVersionId()).map(VersionMapping::items)
+                .orElse(List.of()).stream().collect(Collectors.toMap(ItemMapping::position, i -> i));
+        for (Line line : lines) {
+            ItemMapping item = items.get(line.position());
+            if (item != null) {
+                substitutes.put(line.position(), options(item).stream().filter(o -> !o.id().equals(line.productId()))
+                        .map(o -> new Substitute(o.name(), o.brand())).toList());
+            }
+        }
         offers.replaceLines(ctx.tenantId(), current, lines,
-                products.findByIds(lines.stream().map(Line::productId).toList()));
+                products.findByIds(lines.stream().map(Line::productId).toList()), substitutes);
         String status = current.availableKits() > 0 ? OfferModels.PUBLISHED : OfferModels.OUT_OF_STOCK;
         Offer published = offers.changeStatus(ctx.tenantId(), current.id(), status, null, clock.instant());
         audit.record(AuditEvent.of("OFFER_PUBLISHED", AuditOutcome.SUCCESS, ctx.tenantId(), ctx.userId(), "offer",

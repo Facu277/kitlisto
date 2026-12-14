@@ -19,32 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Ciclo de vida de ofertas (Fase 4b): publicar y congelar, pausar, archivar, stock, vencimiento y pausa automatica. */
 class OfferLifecycleIT extends AbstractOfferIT {
 
-    /** Oferta completa (revision 2): articulos 1 (Cuaderno A x2) y 3 (Lapiz x1), sucursal, precio y pago en local. */
-    private String readyOffer(Fixture f) {
-        map(f.owner(), f.versionId(), 3, f.lapiz());
-        String id = create(f.owner(), f.versionId(), false).json().get("offer").get("id").asString();
-        assertThat(f.owner().putJson(OFFERS + "/" + id + "/items",
-                items(0, line(1, f.cuaderno(), 2), line(3, f.lapiz(), 1))).status()).isEqualTo(200);
-        ApiClient.Response s = f.owner().putJson(OFFERS + "/" + id,
-                settings(1, "\"2000.00\"", f.storeId(), "null", "\"2027-03-31\""));
-        assertThat(s.status()).as(s.body()).isEqualTo(200);
-        assertThat(s.json().get("readiness").get("ready").asBoolean()).isTrue();
-        return id;
-    }
-
-    private static ApiClient.Response publish(ApiClient api, String id, int revision) {
-        return api.postJson(OFFERS + "/" + id + "/publish", "{\"revision\":" + revision + "}");
-    }
-
-    private static ApiClient.Response stock(ApiClient api, String id, int expected, int value) {
-        return api.patchJson(OFFERS + "/" + id + "/stock",
-                "{\"expectedAvailableKits\":" + expected + ",\"availableKits\":" + value + "}");
-    }
-
-    private static ApiClient.Response action(ApiClient api, String id, String action) {
-        return api.send("POST", OFFERS + "/" + id + "/" + action, null, true);
-    }
-
     private static String status(JsonNode detail) {
         return detail.get("offer").get("status").asString();
     }

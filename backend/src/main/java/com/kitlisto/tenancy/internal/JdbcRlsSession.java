@@ -55,6 +55,15 @@ class JdbcRlsSession implements RlsSession {
     }
 
     @Override
+    public void bindMarketplace() {
+        requireTransaction();
+        // Primera sentencia: la transaccion no puede escribir aunque una politica lo permitiera.
+        jdbc.sql("SET TRANSACTION READ ONLY").update();
+        jdbc.sql("SELECT set_config('app.marketplace', 'on', true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', '', true)").query().singleRow();
+    }
+
+    @Override
     public Optional<UUID> currentTenant() {
         requireTransaction();
         String value = jdbc.sql("SELECT coalesce(current_setting('app.tenant_id', true), '')")

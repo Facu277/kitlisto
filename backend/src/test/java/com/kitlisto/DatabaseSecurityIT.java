@@ -128,6 +128,33 @@ class DatabaseSecurityIT extends AbstractApiIT {
     }
 
     @Test
+    void marketplaceModeOnlyReadsPublicRowsAndNeverWrites() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID product = data.createProduct(a.tenantId(), "QA-" + UUID.randomUUID(), "Catalogo privado");
+        admin.update("INSERT INTO store (tenant_id, name, address_line, city, province, status, data_origin) "
+                + "VALUES (?, 'Archivada QA', 'Calle 1', 'Ciudad', 'JUJUY', 'ARCHIVED', 'synthetic')", a.tenantId());
+
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.marketplace', 'on', false)");
+            assertThat(count(c, "SELECT count(*) FROM tenant WHERE id = ?", a.tenantId())).as("libreria verificada").isOne();
+            assertThat(count(c, "SELECT count(*) FROM product")).as("el catalogo vivo no es publico").isZero();
+            assertThat(count(c, "SELECT count(*) FROM tenant_membership")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM audit_log")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM product_mapping")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM offer WHERE status NOT IN ('PUBLISHED', 'OUT_OF_STOCK')")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM store WHERE status <> 'ACTIVE'")).isZero();
+            assertThat(update(c, "UPDATE tenant SET name = 'x' WHERE id = '" + a.tenantId() + "'")).isZero();
+            assertThat(update(c, "UPDATE product SET name = 'x' WHERE id = '" + product + "'")).isZero();
+            assertDenied(c, "INSERT INTO store (tenant_id, name, address_line, city, province, data_origin) VALUES ('"
+                    + a.tenantId() + "', 'X', 'X', 'X', 'JUJUY', 'synthetic')");
+
+            // Con tenant o usuario fijado el modo publico no aplica (no se mezcla con un caso de uso de tenant).
+            DbConnections.bindSession(c, null, a.owner().id());
+            assertThat(count(c, "SELECT count(*) FROM store WHERE tenant_id = ?", a.tenantId())).isZero();
+        }
+    }
+
+    @Test
     void tenantAContextCannotReadUpdateDeleteOrInsertIntoTenantB() throws Exception {
         TestData.Bookstore a = data.createBookstore();
         TestData.Bookstore b = data.createBookstore();
@@ -517,7 +544,8 @@ class DatabaseSecurityIT extends AbstractApiIT {
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
                    AND has_function_privilege('kitlisto_app', p.oid, 'EXECUTE')
                  ORDER BY p.proname""", String.class))
-                .containsExactly("app_current_tenant_id", "app_current_user_id", "app_is_readable_institution");
+                .containsExactly("app_current_tenant_id", "app_current_user_id", "app_is_marketplace",
+                        "app_is_readable_institution");
         assertThat(admin.queryForList("""
                 SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')

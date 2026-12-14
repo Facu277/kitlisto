@@ -21,6 +21,12 @@ public interface RlsSession {
      */
     void bindOrVerifyTenant(UUID tenantId, UUID userId);
 
+    /**
+     * Modo portal publico: transaccion de solo lectura con app.marketplace = on y sin tenant ni usuario. Exige una
+     * transaccion nueva sin contexto previo.
+     */
+    void bindMarketplace();
+
     /** Tenant fijado en la transaccion actual, si lo hay (consulta current_setting). */
     java.util.Optional<UUID> currentTenant();
 }

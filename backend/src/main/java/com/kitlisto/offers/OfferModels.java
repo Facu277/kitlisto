@@ -54,6 +54,10 @@ public final class OfferModels {
         }
     }
 
+    /** Sustituto congelado al publicar ("puede reemplazarse por..."): solo nombre y marca. */
+    public record Substitute(String name, String brand) {
+    }
+
     /** Linea del kit: producto y cantidad para el articulo en esa posicion de la lista. */
     public record Line(int position, UUID productId, int quantity) {
     }

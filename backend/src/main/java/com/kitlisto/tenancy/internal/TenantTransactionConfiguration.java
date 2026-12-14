@@ -1,5 +1,6 @@
 package com.kitlisto.tenancy.internal;
 
+import com.kitlisto.tenancy.MarketplaceTransactional;
 import com.kitlisto.tenancy.RlsSession;
 import com.kitlisto.tenancy.TenantTransactional;
 import org.springframework.aop.Advisor;
@@ -28,5 +29,15 @@ class TenantTransactionConfiguration {
                 AnnotationMatchingPointcut.forMethodAnnotation(TenantTransactional.class))
                 .union(new AnnotationMatchingPointcut(TenantTransactional.class, true));
         return new DefaultPointcutAdvisor(pointcut, new TenantTransactionInterceptor(transactionManager, rlsSession));
+    }
+
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    static Advisor marketplaceTransactionAdvisor(ObjectProvider<DataSourceTransactionManager> transactionManager,
+                                                 ObjectProvider<RlsSession> rlsSession) {
+        ComposablePointcut pointcut = new ComposablePointcut(
+                AnnotationMatchingPointcut.forMethodAnnotation(MarketplaceTransactional.class))
+                .union(new AnnotationMatchingPointcut(MarketplaceTransactional.class, true));
+        return new DefaultPointcutAdvisor(pointcut, new MarketplaceTransactionInterceptor(transactionManager, rlsSession));
     }
 }

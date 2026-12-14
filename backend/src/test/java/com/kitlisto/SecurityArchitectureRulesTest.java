@@ -1,5 +1,6 @@
 package com.kitlisto;
 
+import com.kitlisto.tenancy.MarketplaceTransactional;
 import com.kitlisto.tenancy.RlsSession;
 import com.kitlisto.tenancy.TenantContext;
 import com.kitlisto.tenancy.TenantContextHolder;
@@ -80,8 +81,19 @@ class SecurityArchitectureRulesTest {
 
     static final ArchRule TENANT_SERVICES_ARE_TENANT_TRANSACTIONAL = classes()
             .that().areAnnotatedWith(Service.class).and().resideOutsideOfPackages(NON_TENANT_MODULES)
+            .and().resideOutsideOfPackage("com.kitlisto.marketplace..")
             .should().beAnnotatedWith(TenantTransactional.class)
             .because("todo servicio de un modulo de negocio opera dentro del puente RLS");
+
+    static final ArchRule MARKETPLACE_SERVICES_ARE_MARKETPLACE_TRANSACTIONAL = classes()
+            .that().areAnnotatedWith(Service.class).and().resideInAPackage("com.kitlisto.marketplace..")
+            .should().beAnnotatedWith(MarketplaceTransactional.class)
+            .because("el portal publico lee solo en modo marketplace (solo lectura, sin tenant)");
+
+    static final ArchRule ONLY_MARKETPLACE_USES_PUBLIC_READ_MODE = noClasses()
+            .that().resideOutsideOfPackages("com.kitlisto.marketplace..", "com.kitlisto.tenancy..")
+            .should().dependOnClassesThat().areAssignableTo(MarketplaceTransactional.class)
+            .because("la lectura publica entre tenants solo corresponde al portal");
 
     static final ArchRule TENANT_SERVICES_DO_NOT_USE_PLAIN_TRANSACTIONAL = noClasses()
             .that().resideOutsideOfPackages(NON_TENANT_MODULES)
@@ -164,6 +176,14 @@ class SecurityArchitectureRulesTest {
     }
 
     @Test
+    void thePublicReadModeIsOnlyUsedByTheMarketplace() {
+        MARKETPLACE_SERVICES_ARE_MARKETPLACE_TRANSACTIONAL.check(production);
+        ONLY_MARKETPLACE_USES_PUBLIC_READ_MODE.check(production);
+        assertThatThrownBy(() -> ONLY_MARKETPLACE_USES_PUBLIC_READ_MODE.check(fixtures(PublicReadOutsideMarketplace.class)))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("PublicReadOutsideMarketplace");
+    }
+
+    @Test
     void businessModulesNeverUsePlainTransactional() {
         TENANT_SERVICES_DO_NOT_USE_PLAIN_TRANSACTIONAL.check(production);
         assertThatThrownBy(() -> TENANT_SERVICES_DO_NOT_USE_PLAIN_TRANSACTIONAL.check(fixtures(UsesPlainTransactional.class)))
@@ -231,6 +251,11 @@ class SecurityArchitectureRulesTest {
     @SuppressWarnings("unused")
     static class ControllerWithJdbc {
         private JdbcClient jdbc;
+    }
+
+    @Service
+    @MarketplaceTransactional
+    static class PublicReadOutsideMarketplace {
     }
 
     @Service

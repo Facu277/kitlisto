@@ -5,12 +5,14 @@ import com.kitlisto.offers.OfferModels.DepositType;
 import com.kitlisto.offers.OfferModels.Line;
 import com.kitlisto.offers.OfferModels.Offer;
 import com.kitlisto.offers.OfferModels.Settings;
+import com.kitlisto.offers.OfferModels.Substitute;
 import com.kitlisto.catalog.ProductLookup.ProductSummary;
 import com.kitlisto.shared.DataOrigin;
 import com.kitlisto.shared.SupplyCategory;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.sql.Date;
 import java.time.Instant;
@@ -129,25 +131,31 @@ class OfferRepository {
     }
 
     void replaceLines(UUID tenantId, Offer offer, List<Line> lines) {
-        replaceLines(tenantId, offer, lines, Map.of());
+        replaceLines(tenantId, offer, lines, Map.of(), Map.of());
     }
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /**
      * Reemplaza las lineas; con {@code frozen} (por id de producto) guarda ademas la copia del producto. Sin UPDATE
      * sobre offer_item: congelar al publicar tambien reescribe las lineas.
      */
-    void replaceLines(UUID tenantId, Offer offer, List<Line> lines, Map<UUID, ProductSummary> frozen) {
+    void replaceLines(UUID tenantId, Offer offer, List<Line> lines, Map<UUID, ProductSummary> frozen,
+                      Map<Integer, List<Substitute>> substitutes) {
         jdbc.sql("DELETE FROM offer_item WHERE tenant_id = ? AND offer_id = ?").param(tenantId).param(offer.id()).update();
         for (Line line : lines) {
             ProductSummary p = frozen.get(line.productId());
             jdbc.sql("INSERT INTO offer_item (tenant_id, offer_id, list_version_id, item_position, product_id, quantity, "
-                            + "frozen_sku, frozen_name, frozen_category, frozen_brand, frozen_unit_price, data_origin) "
-                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "frozen_sku, frozen_name, frozen_category, frozen_brand, frozen_unit_price, "
+                            + "frozen_substitutes, data_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)")
                     .param(tenantId).param(offer.id()).param(offer.listVersionId()).param(line.position())
                     .param(line.productId()).param(line.quantity())
                     .param(p == null ? null : p.sku()).param(p == null ? null : p.name())
                     .param(p == null ? null : p.category().name()).param(p == null ? null : p.brand())
-                    .param(p == null ? null : p.price()).param(DataOrigin.SYNTHETIC).update();
+                    .param(p == null ? null : p.price())
+                    .param(p == null || !substitutes.containsKey(line.position()) ? null
+                            : JSON.writeValueAsString(substitutes.get(line.position())))
+                    .param(DataOrigin.SYNTHETIC).update();
         }
     }
 
