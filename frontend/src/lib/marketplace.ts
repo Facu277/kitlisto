@@ -63,6 +63,7 @@ export interface OfferSearch {
 }
 
 export interface PickupStore {
+  id: string;
   name: string;
   addressLine: string;
   city: string;

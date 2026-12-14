@@ -5,6 +5,7 @@ import com.kitlisto.tenancy.RlsSession;
 import com.kitlisto.tenancy.TenantContext;
 import com.kitlisto.tenancy.TenantContextHolder;
 import com.kitlisto.tenancy.TenantTransactional;
+import com.kitlisto.tenancy.ScopedTransactions;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -53,6 +54,12 @@ class SecurityArchitectureRulesTest {
             DescribedPredicate.describe("handler methods (@RequestMapping, directa o como meta-anotacion), de cualquier visibilidad",
                     m -> m.isAnnotatedWith(RequestMapping.class) || m.isMetaAnnotatedWith(RequestMapping.class));
 
+    /** Casos de uso sin sesion (comprador invitado): abren sus transacciones con ScopedTransactions. */
+    private static final DescribedPredicate<JavaClass> USE_SCOPED_TRANSACTIONS =
+            DescribedPredicate.describe("use ScopedTransactions (casos de uso sin sesion)",
+                    c -> c.getDirectDependenciesFromSelf().stream()
+                            .anyMatch(d -> d.getTargetClass().isAssignableTo(ScopedTransactions.class)));
+
     private static final ArchCondition<JavaMethod> HAVE_PRE_AUTHORIZE =
             new ArchCondition<>("be annotated with @PreAuthorize (use permitAll() explicitly for public endpoints)") {
                 @Override
@@ -82,8 +89,15 @@ class SecurityArchitectureRulesTest {
     static final ArchRule TENANT_SERVICES_ARE_TENANT_TRANSACTIONAL = classes()
             .that().areAnnotatedWith(Service.class).and().resideOutsideOfPackages(NON_TENANT_MODULES)
             .and().resideOutsideOfPackage("com.kitlisto.marketplace..")
+            .and(DescribedPredicate.not(USE_SCOPED_TRANSACTIONS))
             .should().beAnnotatedWith(TenantTransactional.class)
             .because("todo servicio de un modulo de negocio opera dentro del puente RLS");
+
+    static final ArchRule ONLY_ORDERS_OPEN_SCOPED_TRANSACTIONS = noClasses()
+            .that().resideOutsideOfPackages("com.kitlisto.orders..", "com.kitlisto.tenancy..", "com.kitlisto.offers..")
+            .should().dependOnClassesThat().areAssignableTo(ScopedTransactions.class)
+            .because("las transacciones de sistema (sin sesion) solo corresponden a pedidos de invitados y su mantenimiento; "
+                    + "offers solo consulta el tenant fijado");
 
     static final ArchRule MARKETPLACE_SERVICES_ARE_MARKETPLACE_TRANSACTIONAL = classes()
             .that().areAnnotatedWith(Service.class).and().resideInAPackage("com.kitlisto.marketplace..")
@@ -184,6 +198,14 @@ class SecurityArchitectureRulesTest {
     }
 
     @Test
+    void onlyOrdersOpenScopedTransactions() {
+        ONLY_ORDERS_OPEN_SCOPED_TRANSACTIONS.check(production);
+        assertThatThrownBy(() -> ONLY_ORDERS_OPEN_SCOPED_TRANSACTIONS.check(fixtures(ScopedOutsideOrders.class)))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("ScopedOutsideOrders");
+        assertThat(production.contain("com.kitlisto.orders.GuestOrderService")).isTrue();
+    }
+
+    @Test
     void businessModulesNeverUsePlainTransactional() {
         TENANT_SERVICES_DO_NOT_USE_PLAIN_TRANSACTIONAL.check(production);
         assertThatThrownBy(() -> TENANT_SERVICES_DO_NOT_USE_PLAIN_TRANSACTIONAL.check(fixtures(UsesPlainTransactional.class)))
@@ -256,6 +278,11 @@ class SecurityArchitectureRulesTest {
     @Service
     @MarketplaceTransactional
     static class PublicReadOutsideMarketplace {
+    }
+
+    @SuppressWarnings("unused")
+    static class ScopedOutsideOrders {
+        private ScopedTransactions scopes;
     }
 
     @Service

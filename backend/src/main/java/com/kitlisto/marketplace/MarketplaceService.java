@@ -6,6 +6,7 @@ import com.kitlisto.marketplace.MarketplaceModels.ListResult;
 import com.kitlisto.marketplace.MarketplaceModels.OfferDetail;
 import com.kitlisto.marketplace.MarketplaceModels.OfferFilter;
 import com.kitlisto.marketplace.MarketplaceModels.OfferSearch;
+import com.kitlisto.marketplace.MarketplaceModels.OrderableOffer;
 import com.kitlisto.marketplace.MarketplaceRepository.VisibleOffer;
 import com.kitlisto.shared.PageResult;
 import com.kitlisto.shared.ResourceNotFoundException;
@@ -60,11 +61,17 @@ public class MarketplaceService {
     }
 
     public OfferDetail offer(UUID id) {
+        return orderable(id).detail();
+    }
+
+    /** Oferta visible con el tenant vendedor (para crear pedidos). 404 si no es visible en el portal. */
+    public OrderableOffer orderable(UUID id) {
         LocalDate today = today();
         VisibleOffer offer = repository.offer(id, today).orElseThrow(ResourceNotFoundException::new);
         ListResult list = repository.list(offer.versionId(), today).orElseThrow(ResourceNotFoundException::new);
-        return new OfferDetail(offer.card(), offer.description(), offer.validFrom(), offer.publishedAt(), list,
-                repository.stores(id), repository.offerItems(id, offer.versionId()));
+        return new OrderableOffer(offer.sellerTenantId(), new OfferDetail(offer.card(), offer.description(),
+                offer.validFrom(), offer.publishedAt(), list, repository.stores(id),
+                repository.offerItems(id, offer.versionId())));
     }
 
     private LocalDate today() {

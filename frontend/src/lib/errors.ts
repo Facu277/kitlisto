@@ -25,6 +25,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   LIST_NOT_AVAILABLE: "La lista escolar ya no está disponible: no se puede modificar el kit.",
   STORE_DUPLICATE: "Ya existe una sucursal activa con ese nombre.",
   STORE_ARCHIVED: "La sucursal está archivada y no se puede modificar.",
+  NOT_ENOUGH_STOCK: "No quedan suficientes kits de esta oferta. Probá con menos unidades o con otra oferta.",
+  OFFER_CHANGED: "La oferta cambió desde que la abriste. Recargá la página para ver el kit y el precio actuales.",
+  OFFER_NOT_ORDERABLE: "Esta oferta ya no se puede pedir desde KitListo. Consultá en la sucursal o elegí otra.",
+  IDEMPOTENCY_CONFLICT: "Esta solicitud ya se usó para otro pedido. Recargá la página e intentá de nuevo.",
+  ORDER_INVALID: "Revisá los datos del pedido.",
+  ORDER_RATE_LIMITED: "Hiciste muchos pedidos o consultas seguidas. Esperá unos minutos y volvé a intentar.",
+  INVALID_ORDER_TRANSITION: "Esa acción no está disponible en el estado actual del pedido. Recargá la página.",
 };
 
 /** Mensaje para el usuario según el código estable del backend; nunca muestra detalles técnicos. */

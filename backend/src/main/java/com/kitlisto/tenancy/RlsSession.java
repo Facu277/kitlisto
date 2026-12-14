@@ -27,6 +27,15 @@ public interface RlsSession {
      */
     void bindMarketplace();
 
+    /**
+     * Modo enlace de pedido: transaccion de solo lectura con app.order_token_hash = {@code tokenHash} (hex SHA-256)
+     * y sin tenant ni usuario: las politicas solo dejan ver el pedido de ese enlace.
+     */
+    void bindOrderToken(String tokenHash);
+
+    /** Modo mantenimiento: transaccion de solo lectura con app.maintenance = on, sin tenant ni usuario. */
+    void bindMaintenance();
+
     /** Tenant fijado en la transaccion actual, si lo hay (consulta current_setting). */
     java.util.Optional<UUID> currentTenant();
 }

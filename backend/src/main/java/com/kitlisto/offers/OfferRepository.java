@@ -201,6 +201,14 @@ class OfferRepository {
                 .param(tenantId).query(MAPPER).list();
     }
 
+    /** Si la sucursal esta asociada a la oferta y activa. */
+    boolean activeStoreOfOffer(UUID tenantId, UUID offerId, UUID storeId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM offer_store os JOIN store s ON s.id = os.store_id "
+                        + "AND s.tenant_id = os.tenant_id WHERE os.tenant_id = ? AND os.offer_id = ? AND os.store_id = ? "
+                        + "AND s.status = 'ACTIVE')")
+                .param(tenantId).param(offerId).param(storeId).query(Boolean.class).single();
+    }
+
     List<UUID> storeIds(UUID tenantId, UUID offerId) {
         return jdbc.sql("SELECT store_id FROM offer_store WHERE tenant_id = ? AND offer_id = ? ORDER BY created_at, store_id")
                 .param(tenantId).param(offerId).query(UUID.class).list();

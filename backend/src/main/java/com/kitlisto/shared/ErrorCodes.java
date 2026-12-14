@@ -19,6 +19,13 @@ public final class ErrorCodes {
     public static final String INVALID_OFFER_TRANSITION = "INVALID_OFFER_TRANSITION";
     public static final String STOCK_CHANGED = "STOCK_CHANGED";
     public static final String MARKETPLACE_RATE_LIMITED = "MARKETPLACE_RATE_LIMITED";
+    public static final String NOT_ENOUGH_STOCK = "NOT_ENOUGH_STOCK";
+    public static final String OFFER_CHANGED = "OFFER_CHANGED";
+    public static final String OFFER_NOT_ORDERABLE = "OFFER_NOT_ORDERABLE";
+    public static final String INVALID_ORDER_TRANSITION = "INVALID_ORDER_TRANSITION";
+    public static final String IDEMPOTENCY_CONFLICT = "IDEMPOTENCY_CONFLICT";
+    public static final String ORDER_RATE_LIMITED = "ORDER_RATE_LIMITED";
+    public static final String ORDER_INVALID = "ORDER_INVALID";
     public static final String LIST_NOT_AVAILABLE = "LIST_NOT_AVAILABLE";
     public static final String STORE_DUPLICATE = "STORE_DUPLICATE";
     public static final String STORE_ARCHIVED = "STORE_ARCHIVED";

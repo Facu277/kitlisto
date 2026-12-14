@@ -154,6 +154,75 @@ class DatabaseSecurityIT extends AbstractApiIT {
         }
     }
 
+    /** Pedido sintetico de la libreria (insertado como admin) con el hash de enlace dado; devuelve su id. */
+    private UUID insertOrder(TestData.Bookstore store, String tokenHash, String status) {
+        TestData.Institution institution = data.createInstitution("VERIFIED");
+        UUID year = data.createAcademicYear(institution.tenantId(), 2027);
+        UUID grade = data.createGrade(institution.tenantId(), "INICIAL", "Sala de 4");
+        UUID[] list = data.createList(institution.tenantId(), year, grade, null, true);
+        UUID offer = admin.queryForObject("INSERT INTO offer (tenant_id, list_version_id, title, data_origin) "
+                + "VALUES (?, ?, 'Kit QA', 'synthetic') RETURNING id", UUID.class, store.tenantId(), list[1]);
+        UUID storeId = admin.queryForObject("INSERT INTO store (tenant_id, name, address_line, city, province, "
+                + "data_origin) VALUES (?, ?, 'Calle 1', 'Ciudad', 'JUJUY', 'synthetic') RETURNING id",
+                UUID.class, store.tenantId(), "Sucursal QA " + UUID.randomUUID());
+        boolean closed = List.of("COMPLETED", "CANCELLED", "EXPIRED", "REJECTED").contains(status);
+        return admin.queryForObject("INSERT INTO customer_order (tenant_id, code, offer_id, store_id, status, quantity, "
+                + "payment_method, offer_title, seller_name, unit_price, total, currency, list_label, store_name, "
+                + "store_address, buyer_name, buyer_email, access_token_hash, idempotency_key, request_hash, expires_at, "
+                + "closed_at, data_origin) VALUES (?, ?, ?, ?, ?, 1, 'PAY_AT_STORE', 'Kit QA', 'Libreria QA', 10, 10, "
+                + "'ARS', 'Escuela QA', 'Sucursal QA', 'Calle 1', 'Adulto QA', 'qa@example.test', ?, ?, ?, "
+                + "now() + interval '48 hours', " + (closed ? "now()" : "NULL") + ", 'synthetic') RETURNING id",
+                UUID.class, store.tenantId(), "KL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(), offer,
+                storeId, status, tokenHash, UUID.randomUUID(), "0".repeat(64));
+    }
+
+    @Test
+    void orderTokenModeOnlySeesItsOwnOrderAndCannotWrite() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        TestData.Bookstore b = data.createBookstore();
+        String hashA = "a".repeat(63) + "1";
+        UUID orderA = insertOrder(a, hashA, "REQUESTED");
+        UUID orderB = insertOrder(b, "b".repeat(63) + "2", "REQUESTED");
+
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.order_token_hash', '" + hashA + "', false)");
+            assertThat(count(c, "SELECT count(*) FROM customer_order")).as("solo el pedido del enlace").isOne();
+            assertThat(count(c, "SELECT count(*) FROM customer_order WHERE id = ?", orderB)).isZero();
+            assertThat(count(c, "SELECT count(*) FROM offer")).as("nada mas del tenant").isZero();
+            assertThat(count(c, "SELECT count(*) FROM tenant_membership")).isZero();
+            assertThat(update(c, "UPDATE customer_order SET status = 'CANCELLED' WHERE id = ?", orderA)).isZero();
+            assertDenied(c, "INSERT INTO customer_order_item (tenant_id, order_id, position, category, description, "
+                    + "mandatory, requested_quantity, data_origin) VALUES ('" + a.tenantId() + "', '" + orderA
+                    + "', 1, 'ARTE', 'x', true, 1, 'synthetic')");
+            // Hash vacio o con tenant fijado: no ve nada por enlace.
+            execute(c, "SELECT set_config('app.order_token_hash', '', false)");
+            assertThat(count(c, "SELECT count(*) FROM customer_order")).isZero();
+            execute(c, "SELECT set_config('app.order_token_hash', '" + hashA + "', false)");
+            DbConnections.bindSession(c, b.tenantId(), null);
+            assertThat(count(c, "SELECT count(*) FROM customer_order WHERE id = ?", orderA)).isZero();
+        }
+    }
+
+    @Test
+    void maintenanceModeOnlyListsPendingOrClosedOrdersAndCannotWrite() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID pending = insertOrder(a, null, "REQUESTED");
+        UUID confirmed = insertOrder(a, null, "CONFIRMED");
+        UUID cancelled = insertOrder(a, null, "CANCELLED");
+
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.maintenance', 'on', false)");
+            assertThat(count(c, "SELECT count(*) FROM customer_order WHERE id = ?", pending)).isOne();
+            assertThat(count(c, "SELECT count(*) FROM customer_order WHERE id = ?", cancelled)).isOne();
+            assertThat(count(c, "SELECT count(*) FROM customer_order WHERE id = ?", confirmed)).isZero();
+            assertThat(count(c, "SELECT count(*) FROM customer_order_item")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM offer")).isZero();
+            assertThat(update(c, "UPDATE customer_order SET buyer_name = NULL WHERE id = ?", pending)).isZero();
+            DbConnections.bindSession(c, null, a.owner().id());
+            assertThat(count(c, "SELECT count(*) FROM customer_order")).as("con usuario fijado no aplica").isZero();
+        }
+    }
+
     @Test
     void tenantAContextCannotReadUpdateDeleteOrInsertIntoTenantB() throws Exception {
         TestData.Bookstore a = data.createBookstore();
@@ -544,8 +613,8 @@ class DatabaseSecurityIT extends AbstractApiIT {
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
                    AND has_function_privilege('kitlisto_app', p.oid, 'EXECUTE')
                  ORDER BY p.proname""", String.class))
-                .containsExactly("app_current_tenant_id", "app_current_user_id", "app_is_marketplace",
-                        "app_is_readable_institution");
+                .containsExactly("app_current_tenant_id", "app_current_user_id", "app_is_maintenance",
+                        "app_is_marketplace", "app_is_readable_institution", "app_order_token_hash");
         assertThat(admin.queryForList("""
                 SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')

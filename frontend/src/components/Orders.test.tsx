@@ -1,0 +1,269 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PublicOfferDetail } from "@/lib/marketplace";
+import { availableActions, type BookstoreOrderDetail, type PublicOrder } from "@/lib/orders";
+import { CSRF, installFakeFetch, json, problem } from "@/test/fake-fetch";
+import { BookstoreOrderList, BookstoreOrderPanel, BuyerOrder, OrderForm } from "./Orders";
+
+const TOKEN = "T".repeat(43);
+
+const DETAIL: PublicOfferDetail = {
+  offer: {
+    id: "o1",
+    title: "Kit Sala de 4",
+    seller: { name: "Librería Ejemplo", slug: "libreria-ejemplo" },
+    price: "2000.00",
+    currency: "ARS",
+    deposit: null,
+    payAtStore: true,
+    payOnline: false,
+    available: true,
+    validUntil: "2027-03-31",
+    mandatoryCovered: 2,
+    mandatoryTotal: 2,
+    optionalCovered: 0,
+    optionalTotal: 1,
+    pickupCities: ["Ciudad Ejemplo"],
+  },
+  description: null,
+  validFrom: null,
+  publishedAt: "2026-12-10T00:00:00Z",
+  list: {
+    versionId: "v1",
+    institutionName: "Escuela Ejemplo",
+    institutionSlug: "escuela-ejemplo",
+    year: 2027,
+    level: "INICIAL",
+    gradeName: "Sala de 4",
+    division: null,
+    versionNumber: 1,
+    publishedAt: "2026-12-01T00:00:00Z",
+    itemCount: 1,
+    offerCount: 1,
+  },
+  stores: [
+    {
+      id: "s1",
+      name: "Centro",
+      addressLine: "Calle Ficticia 1",
+      city: "Ciudad Ejemplo",
+      province: "JUJUY",
+      pickupNotes: null,
+    },
+  ],
+  items: [],
+};
+
+const ORDER: PublicOrder = {
+  code: "KL-0A1B2C3D",
+  status: "REQUESTED",
+  quantity: 2,
+  paymentMethod: "PAY_AT_STORE",
+  offerTitle: "Kit Sala de 4",
+  sellerName: "Librería Ejemplo",
+  unitPrice: "2000.00",
+  total: "4000.00",
+  currency: "ARS",
+  listLabel: "Escuela Ejemplo · Sala de 4 · 2027",
+  pickup: { name: "Centro", address: "Calle Ficticia 1, Ciudad Ejemplo, JUJUY", notes: null },
+  buyer: { name: "Adulto Ficticio", email: "adulto@example.test", phone: null },
+  createdAt: "2027-02-01T12:00:00Z",
+  expiresAt: "2027-02-03T12:00:00Z",
+  cancellable: true,
+  rejectReason: null,
+  items: [
+    {
+      position: 1,
+      category: "CUADERNOS",
+      description: "Cuaderno ficticio",
+      mandatory: true,
+      requestedQuantity: 2,
+      productName: "Cuaderno A",
+      productBrand: null,
+      productQuantity: 2,
+    },
+  ],
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function headersOf(init: RequestInit): Record<string, string> {
+  return (init.headers ?? {}) as Record<string, string>;
+}
+
+describe("OrderForm", () => {
+  it("pide nombre y un contacto, envía con Idempotency-Key y muestra el enlace privado", async () => {
+    const { calls } = installFakeFetch({
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/orders": json(201, { accessToken: TOKEN, replayed: false, order: ORDER }),
+    });
+    render(<OrderForm detail={DETAIL} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("nombre del adulto");
+    await userEvent.type(screen.getByLabelText("Nombre y apellido"), "Adulto Ficticio");
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("email o un teléfono");
+    await userEvent.type(screen.getByLabelText("Email"), "adulto@example.test");
+    await userEvent.selectOptions(screen.getByLabelText("Cantidad de kits"), "2");
+    expect(screen.getByText(/Total:/)).toHaveTextContent("4.000,00");
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("aceptar las condiciones");
+    expect(calls).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Acepto las condiciones de la reserva" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+
+    expect(await screen.findByRole("heading", { name: "Pedido KL-0A1B2C3D enviado" })).toBeInTheDocument();
+    const post = calls.find((c) => c.method === "POST")!;
+    expect(headersOf(post.init)["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(JSON.parse(post.init.body as string)).toEqual({
+      offerId: "o1",
+      storeId: "s1",
+      quantity: 2,
+      buyerName: "Adulto Ficticio",
+      buyerEmail: "adulto@example.test",
+      buyerPhone: null,
+      acceptTerms: true,
+    });
+    expect(screen.getByLabelText("Enlace privado del pedido")).toHaveValue(
+      `${window.location.origin}/kits/pedido/${TOKEN}`,
+    );
+    expect(screen.getByRole("link", { name: "Ver mi pedido" })).toHaveAttribute("href", `/kits/pedido/${TOKEN}`);
+  });
+
+  it("muestra el mensaje del backend y no ofrece reservar sin stock o sin pago en el local", async () => {
+    installFakeFetch({
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/orders": problem(409, "NOT_ENOUGH_STOCK"),
+    });
+    const { unmount } = render(<OrderForm detail={DETAIL} />);
+    await userEvent.type(screen.getByLabelText("Nombre y apellido"), "Adulto Ficticio");
+    await userEvent.type(screen.getByLabelText("Teléfono"), "3884000000");
+    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No quedan suficientes kits");
+    unmount();
+
+    const { unmount: u2 } = render(<OrderForm detail={{ ...DETAIL, offer: { ...DETAIL.offer, available: false } }} />);
+    expect(screen.queryByRole("button", { name: "Reservar" })).not.toBeInTheDocument();
+    u2();
+    render(<OrderForm detail={{ ...DETAIL, offer: { ...DETAIL.offer, payAtStore: false, payOnline: true } }} />);
+    expect(screen.getByText(/solo acepta seña o pago online/)).toBeInTheDocument();
+  });
+});
+
+describe("BuyerOrder", () => {
+  it("muestra el pedido con el token en una cabecera y permite cancelarlo", async () => {
+    const { calls } = installFakeFetch({
+      "GET /api/v1/orders/current": json(200, ORDER),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/orders/current/cancel": json(200, {
+        ...ORDER,
+        status: "CANCELLED",
+        cancellable: false,
+        expiresAt: null,
+      }),
+    });
+    render(<BuyerOrder token={TOKEN} />);
+
+    expect(await screen.findByRole("heading", { name: "Pedido KL-0A1B2C3D" })).toBeInTheDocument();
+    expect(screen.getByText("Pendiente de confirmación")).toBeInTheDocument();
+    expect(headersOf(calls[0]!.init)["X-Order-Token"]).toBe(TOKEN);
+    expect(calls.every((c) => !c.url.includes(TOKEN))).toBe(true);
+    expect(within(screen.getByRole("table")).getByText("Cuaderno A × 2")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar pedido" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
+    expect(await screen.findByText("Cancelado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+  });
+
+  it("no consulta la API con un enlace mal formado y explica si no existe", async () => {
+    const { calls } = installFakeFetch({ "GET /api/v1/orders/current": problem(404, "NOT_FOUND") });
+    const { unmount } = render(<BuyerOrder token="corto" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("No encontramos un pedido");
+    expect(calls).toHaveLength(0);
+    unmount();
+    render(<BuyerOrder token={TOKEN} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("No encontramos un pedido");
+  });
+});
+
+describe("pedidos de la librería", () => {
+  const DETAIL_BOOKSTORE: BookstoreOrderDetail = {
+    id: "ord1",
+    code: ORDER.code,
+    status: "REQUESTED",
+    quantity: 2,
+    paymentMethod: "PAY_AT_STORE",
+    offerId: "o1",
+    offerTitle: ORDER.offerTitle,
+    unitPrice: "2000.00",
+    total: "4000.00",
+    currency: "ARS",
+    listLabel: ORDER.listLabel,
+    pickup: ORDER.pickup,
+    buyer: ORDER.buyer,
+    anonymized: false,
+    rejectReason: null,
+    createdAt: ORDER.createdAt,
+    updatedAt: ORDER.createdAt,
+    expiresAt: ORDER.expiresAt,
+    closedAt: null,
+    items: ORDER.items,
+  };
+
+  it("las acciones dependen del estado y del rol", () => {
+    expect(availableActions("REQUESTED", true)).toEqual(["confirm", "reject"]);
+    expect(availableActions("REQUESTED", false)).toEqual([]);
+    expect(availableActions("CONFIRMED", false)).toEqual(["prepare", "ready"]);
+    expect(availableActions("READY_FOR_PICKUP", false)).toEqual(["complete"]);
+    expect(availableActions("CANCELLED", true)).toEqual([]);
+  });
+
+  it("lista pedidos y filtra por estado", async () => {
+    const page = (items: unknown[]) => ({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1 });
+    const { calls } = installFakeFetch({
+      "GET /api/v1/bookstore/orders?page=0&size=20": json(
+        200,
+        page([{ ...DETAIL_BOOKSTORE, buyerName: "Adulto Ficticio", storeName: "Centro" }]),
+      ),
+      "GET /api/v1/bookstore/orders?page=0&size=20&status=COMPLETED": json(200, page([])),
+    });
+    render(<BookstoreOrderList />);
+    expect(await screen.findByRole("link", { name: ORDER.code })).toHaveAttribute("href", "/orders/ord1");
+    await userEvent.selectOptions(screen.getByLabelText("Estado"), "COMPLETED");
+    expect(await screen.findByText("No hay pedidos en ese estado.")).toBeInTheDocument();
+    expect(calls).toHaveLength(2);
+  });
+
+  it("la persona propietaria rechaza con motivo; el personal no ve confirmar ni rechazar", async () => {
+    const { calls } = installFakeFetch({
+      "GET /api/v1/bookstore/orders/ord1": json(200, DETAIL_BOOKSTORE),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/bookstore/orders/ord1/reject": json(200, {
+        ...DETAIL_BOOKSTORE,
+        status: "REJECTED",
+        rejectReason: "Sin un artículo",
+        expiresAt: null,
+      }),
+    });
+    const { unmount } = render(<BookstoreOrderPanel orderId="ord1" isOwner={false} />);
+    expect(await screen.findByText("adulto@example.test", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmar pedido" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Solo la persona propietaria/)).toBeInTheDocument();
+    unmount();
+
+    render(<BookstoreOrderPanel orderId="ord1" isOwner />);
+    await userEvent.click(await screen.findByRole("button", { name: "Rechazar" }));
+    await userEvent.type(screen.getByLabelText(/Motivo/), "Sin un artículo");
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar rechazo" }));
+    expect(await screen.findByText("Motivo del rechazo: Sin un artículo")).toBeInTheDocument();
+    const post = calls.find((c) => c.method === "POST")!;
+    expect(JSON.parse(post.init.body as string)).toEqual({ reason: "Sin un artículo" });
+  });
+});

@@ -52,7 +52,7 @@ public final class MarketplaceModels {
     public record OfferSearch(ListResult list, List<OfferCard> offers, Facets facets) {
     }
 
-    public record PickupStore(String name, String addressLine, String city, String province, String pickupNotes) {
+    public record PickupStore(UUID id, String name, String addressLine, String city, String province, String pickupNotes) {
     }
 
     public record Substitute(String name, String brand) {
@@ -69,6 +69,13 @@ public final class MarketplaceModels {
 
     public record OfferDetail(OfferCard offer, String description, LocalDate validFrom, Instant publishedAt,
                               ListResult list, List<PickupStore> stores, List<OfferItem> items) {
+    }
+
+    /**
+     * Oferta visible lista para pedir. USO INTERNO del modulo de pedidos: {@code sellerTenantId} nunca se expone por
+     * HTTP; el tenant del pedido sale de aca (del servidor), nunca del cliente.
+     */
+    public record OrderableOffer(UUID sellerTenantId, OfferDetail detail) {
     }
 
     /** Filtros del listado de ofertas de una lista. */

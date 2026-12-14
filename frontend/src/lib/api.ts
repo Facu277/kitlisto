@@ -74,10 +74,16 @@ async function csrfHeader(): Promise<Record<string, string>> {
 
 /**
  * Ejecuta una solicitud a la API. Devuelve el JSON del cuerpo, o `undefined` si la respuesta no tiene contenido.
- * Lanza {@link ApiError} si el estado no es 2xx.
+ * Lanza {@link ApiError} si el estado no es 2xx. `extraHeaders`: p. ej. Idempotency-Key o el enlace del pedido
+ * (nunca en la URL).
  */
-export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = method === "GET" ? {} : await csrfHeader();
+export async function apiRequest<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<T> {
+  const headers: Record<string, string> = { ...extraHeaders, ...(method === "GET" ? {} : await csrfHeader()) };
   let payload: string | undefined;
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";

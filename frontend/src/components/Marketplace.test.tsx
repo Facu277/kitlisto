@@ -51,6 +51,7 @@ function detail(id: string, overrides: Partial<PublicOfferDetail> = {}): PublicO
     list: LIST,
     stores: [
       {
+        id: "s1",
         name: "Sucursal Centro",
         addressLine: "Calle Ficticia 123",
         city: "Ciudad Ejemplo",

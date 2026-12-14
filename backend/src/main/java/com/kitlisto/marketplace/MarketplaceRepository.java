@@ -75,7 +75,7 @@ class MarketplaceRepository {
             instant(rs.getObject("published_at", OffsetDateTime.class)), rs.getInt("item_count"), rs.getInt("offer_count"));
 
     private static final String CARD_SELECT = """
-            SELECT o.id, o.title, o.description, o.price, o.currency, o.deposit_type, o.deposit_value, o.pay_at_store,
+            SELECT o.id, o.tenant_id, o.title, o.description, o.price, o.currency, o.deposit_type, o.deposit_value, o.pay_at_store,
                    o.pay_online, o.available_kits > 0 AS available, o.valid_from, o.valid_until, o.published_at,
                    o.list_version_id, b.name AS seller_name, b.slug AS seller_slug,
                    (SELECT count(*) FROM school_list_item si WHERE si.version_id = o.list_version_id AND si.mandatory)
@@ -204,19 +204,21 @@ class MarketplaceRepository {
         return jdbc.sql(CARD_SELECT + " AND o.id = :id").param("id", id).param("today", today)
                 .query((rs, n) -> new VisibleOffer(CARD.mapRow(rs, n), rs.getString("description"),
                         date(rs.getDate("valid_from")), instant(rs.getObject("published_at", OffsetDateTime.class)),
-                        rs.getObject("list_version_id", UUID.class)))
+                        rs.getObject("list_version_id", UUID.class), rs.getObject("tenant_id", UUID.class)))
                 .optional();
     }
 
-    record VisibleOffer(OfferCard card, String description, LocalDate validFrom, Instant publishedAt, UUID versionId) {
+    /** {@code sellerTenantId} es interno (para pedidos): nunca se serializa. */
+    record VisibleOffer(OfferCard card, String description, LocalDate validFrom, Instant publishedAt, UUID versionId,
+                        UUID sellerTenantId) {
     }
 
     List<PickupStore> stores(UUID offerId) {
-        return jdbc.sql("SELECT s.name, s.address_line, s.city, s.province, s.pickup_notes FROM offer_store os "
+        return jdbc.sql("SELECT s.id, s.name, s.address_line, s.city, s.province, s.pickup_notes FROM offer_store os "
                         + "JOIN store s ON s.id = os.store_id AND s.tenant_id = os.tenant_id "
                         + "WHERE os.offer_id = :offer AND s.status = 'ACTIVE' ORDER BY s.name, s.id")
                 .param("offer", offerId)
-                .query((rs, n) -> new PickupStore(rs.getString("name"), rs.getString("address_line"),
+                .query((rs, n) -> new PickupStore(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("address_line"),
                         rs.getString("city"), rs.getString("province"), rs.getString("pickup_notes")))
                 .list();
     }

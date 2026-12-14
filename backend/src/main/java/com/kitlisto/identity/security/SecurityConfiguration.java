@@ -169,6 +169,9 @@ class SecurityConfiguration {
                     // Portal publico (4c): solo lectura anonima; el resto de los metodos cae en deny-by-default.
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/marketplace/**").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll();
+                    // Pedidos de compradores invitados (5a): con CSRF y limite por IP; el enlace privado autoriza.
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/orders", "/api/v1/orders/current/cancel").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/current").permitAll();
                     if (apiDocsEnabled) { // solo perfil local (application-local.yml)
                         auth.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**").permitAll();
                     }
@@ -183,6 +186,9 @@ class SecurityConfiguration {
                                         "/api/v1/bookstore/offers/**")
                                 .hasRole("BOOKSTORE_OWNER");
                     }
+                    // Pedidos: confirmar y rechazar solo el propietario; preparar/listo/entregado tambien el STAFF.
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/bookstore/orders/*/confirm",
+                            "/api/v1/bookstore/orders/*/reject").hasRole("BOOKSTORE_OWNER");
                     // Cada area solo para su tipo de tenant (ademas de @PreAuthorize en cada metodo).
                     auth.requestMatchers("/api/v1/bookstore/**").hasAnyRole("BOOKSTORE_OWNER", "BOOKSTORE_STAFF");
                     auth.requestMatchers("/api/v1/institutions/**").hasRole("INSTITUTION_ADMIN");

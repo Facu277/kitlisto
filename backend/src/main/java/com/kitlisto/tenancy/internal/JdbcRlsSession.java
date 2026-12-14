@@ -64,6 +64,25 @@ class JdbcRlsSession implements RlsSession {
     }
 
     @Override
+    public void bindOrderToken(String tokenHash) {
+        requireTransaction();
+        if (tokenHash == null || !tokenHash.matches("[0-9a-f]{64}")) {
+            throw new IllegalArgumentException("Hash de enlace invalido");
+        }
+        jdbc.sql("SET TRANSACTION READ ONLY").update();
+        jdbc.sql("SELECT set_config('app.order_token_hash', ?, true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', '', true)").param(tokenHash).query().singleRow();
+    }
+
+    @Override
+    public void bindMaintenance() {
+        requireTransaction();
+        jdbc.sql("SET TRANSACTION READ ONLY").update();
+        jdbc.sql("SELECT set_config('app.maintenance', 'on', true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', '', true)").query().singleRow();
+    }
+
+    @Override
     public Optional<UUID> currentTenant() {
         requireTransaction();
         String value = jdbc.sql("SELECT coalesce(current_setting('app.tenant_id', true), '')")

@@ -2,6 +2,12 @@
 kitlisto:
   audit:
     hmac-key: ${KITLISTO_AUDIT_HMAC_KEY:test-only-audit-hmac-key-0123456789abcdef0123}
+  orders:
+    # Las pruebas invocan el mantenimiento a mano con un reloj controlado.
+    maintenance:
+      enabled: false
+    # Mas holgado que el default (10) porque cada prueba hace varios pedidos desde 127.0.0.1.
+    create-limit: 15
 logging:
   level:
     com.kitlisto: INFO

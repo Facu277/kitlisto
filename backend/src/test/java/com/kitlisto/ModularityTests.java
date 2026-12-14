@@ -27,10 +27,10 @@ class ModularityTests {
     }
 
     @Test
-    void allThirteenModulesExist() {
+    void allFourteenModulesExist() {
         Set<String> names = modules.stream().map(m -> m.getIdentifier().toString()).collect(Collectors.toSet());
         assertThat(names).containsExactlyInAnyOrder("providers", "shared", "tenancy", "audit", "identity", "catalog",
-                "academics", "schoollists", "stores", "mappings", "offers", "marketplace", "demo");
+                "academics", "schoollists", "stores", "mappings", "offers", "marketplace", "orders", "demo");
     }
 
     @Test
@@ -48,6 +48,9 @@ class ModularityTests {
                 "mappings", "stores");
         // marketplace: modelo de solo lectura por SQL; no depende de clases de otros modulos de negocio.
         assertThat(dependenciesOf("marketplace")).isSubsetOf("tenancy", "shared");
+        // orders: pedidos de invitados; lee la oferta visible del portal y reserva stock con la API de offers.
+        assertThat(dependenciesOf("orders")).isSubsetOf("tenancy", "audit", "shared", "offers", "marketplace",
+                "providers");
         assertThat(dependenciesOf("demo")).isSubsetOf("tenancy", "shared");
         assertThat(dependenciesOf("providers")).isEmpty();
     }

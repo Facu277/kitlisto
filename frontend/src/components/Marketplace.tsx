@@ -23,6 +23,7 @@ import {
 } from "@/lib/marketplace";
 import { CATEGORY_LABELS, formatDate, listTitle } from "@/lib/school-lists";
 import { PROVINCE_LABELS, type Province } from "@/lib/stores";
+import { OrderForm } from "./Orders";
 
 type Load<T> = { kind: "loading" } | { kind: "ready"; data: T } | { kind: "error"; notFound: boolean };
 
@@ -466,10 +467,12 @@ export function PublicOffer({ offerId }: { offerId: string }) {
         <p>{paymentSummary(offer)}</p>
         <p className="text-sm text-slate-600">
           Vigente {state.data.validFrom ? `desde ${formatDate(state.data.validFrom)} ` : ""}hasta{" "}
-          {formatDate(offer.validUntil)}. Todavía no se puede reservar desde KitListo: consultá en la sucursal.
+          {formatDate(offer.validUntil)}.
         </p>
         {state.data.description && <p className="whitespace-pre-line">{state.data.description}</p>}
       </section>
+
+      <OrderForm detail={state.data} />
 
       <section aria-labelledby="kit" className="space-y-2">
         <h2 id="kit" className="text-lg font-semibold">
@@ -521,7 +524,7 @@ export function PublicOffer({ offerId }: { offerId: string }) {
         </h2>
         <ul className="space-y-2">
           {stores.map((s) => (
-            <li key={`${s.name}-${s.addressLine}`} className="rounded-md border border-slate-200 bg-white p-3">
+            <li key={s.id} className="rounded-md border border-slate-200 bg-white p-3">
               <div className="font-medium">{s.name}</div>
               <div>
                 {s.addressLine}, {s.city}, {PROVINCE_LABELS[s.province as Province] ?? s.province}

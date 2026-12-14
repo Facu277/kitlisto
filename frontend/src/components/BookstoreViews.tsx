@@ -4,6 +4,7 @@ import { CatalogImport } from "./CatalogImport";
 import { MappingPanel } from "./MappingPanel";
 import { OfferEditor } from "./OfferEditor";
 import { CreateOfferForm, OfferList } from "./Offers";
+import { BookstoreOrderList, BookstoreOrderPanel } from "./Orders";
 import { ProductList } from "./ProductList";
 import { PublishedListView } from "./PublishedLists";
 import { useSession } from "./SessionGate";
@@ -47,4 +48,12 @@ export function OffersView() {
 
 export function OfferEditorView({ offerId }: { offerId: string }) {
   return <OfferEditor offerId={offerId} canEdit={useCanEdit()} />;
+}
+
+export function OrdersView() {
+  return <BookstoreOrderList />;
+}
+
+export function OrderDetailView({ orderId }: { orderId: string }) {
+  return <BookstoreOrderPanel orderId={orderId} isOwner={useCanEdit()} />;
 }

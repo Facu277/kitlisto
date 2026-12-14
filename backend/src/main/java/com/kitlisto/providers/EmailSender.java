@@ -28,6 +28,8 @@ public interface EmailSender {
     enum Template {
         NEW_MESSAGE_ACTIVITY("Tenés actividad nueva en KitListo",
                 "Hay un mensaje nuevo en una de tus conversaciones. Ingresá a KitListo para leerlo."),
+        ORDER_CREATED("Recibimos tu pedido en KitListo",
+                "La librería tiene 48 horas para confirmarlo. Con este enlace podés ver el estado o cancelarlo."),
         ORDER_STATUS_CHANGED("Tu pedido en KitListo cambió de estado",
                 "El estado de uno de tus pedidos cambió. Ingresá a KitListo para ver el detalle.");
 
