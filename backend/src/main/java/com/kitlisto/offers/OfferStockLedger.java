@@ -28,7 +28,8 @@ import java.util.UUID;
 public class OfferStockLedger {
 
     /** Lo que el pedido copia de la oferta al reservar. */
-    public record Reservation(UUID offerId, String title, BigDecimal unitPrice, String currency, boolean payAtStore) {
+    public record Reservation(UUID offerId, String title, BigDecimal unitPrice, String currency, boolean payAtStore,
+                              OfferModels.Deposit deposit, boolean payOnline) {
     }
 
     private final OfferRepository offers;
@@ -75,7 +76,8 @@ public class OfferStockLedger {
         offers.updateStock(tenantId, offerId, remaining, status);
         audit.record(AuditEvent.of("OFFER_STOCK_RESERVED", AuditOutcome.SUCCESS, actor, tenantId, null, "offer", offerId,
                 Map.of("quantity", quantity, "previous", offer.availableKits(), "current", remaining, "status", status)));
-        return new Reservation(offerId, offer.title(), offer.price(), offer.currency(), offer.payAtStore());
+        return new Reservation(offerId, offer.title(), offer.price(), offer.currency(), offer.payAtStore(),
+                offer.deposit(), offer.payOnline());
     }
 
     /**

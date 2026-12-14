@@ -290,4 +290,24 @@ class FakePaymentProviderTest {
     private static Set<String> componentNames(Class<? extends Record> type) {
         return Arrays.stream(type.getRecordComponents()).map(RecordComponent::getName).collect(Collectors.toSet());
     }
+
+    @Test
+    void pendingPaymentsAreResolvedOnceThroughTheSimulator() {
+        assertThat(provider).isInstanceOf(com.kitlisto.providers.PaymentSimulator.class);
+        provider.programOutcome("key-pending", Status.PENDING);
+        Result pending = provider.charge(request("key-pending"));
+        assertThat(pending.status()).isEqualTo(Status.PENDING);
+
+        assertThatThrownBy(() -> provider.resolvePending(pending.paymentReference(), Status.REFUNDED_SIMULATED))
+                .isInstanceOf(IllegalArgumentException.class);
+        Result approved = provider.resolvePending(pending.paymentReference(), Status.APPROVED);
+        assertThat(approved.status()).isEqualTo(Status.APPROVED);
+        assertThat(provider.resolvePending(pending.paymentReference(), Status.APPROVED)).isEqualTo(approved);
+        assertThatThrownBy(() -> provider.resolvePending(pending.paymentReference(), Status.REJECTED))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> provider.resolvePending("fakepay_inexistente", Status.APPROVED))
+                .isInstanceOf(IllegalArgumentException.class);
+        // Resuelto como aprobado, se puede reembolsar.
+        assertThat(provider.refund(pending.paymentReference()).status()).isEqualTo(Status.REFUNDED_SIMULATED);
+    }
 }

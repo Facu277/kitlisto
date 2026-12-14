@@ -14,17 +14,26 @@ import {
   cancelOrder,
   createOrder,
   currentOrder,
+  estimatePayNow,
+  isAwaitingPayment,
   isOrderToken,
   MAX_ORDER_QUANTITY,
   ORDER_STATUS_LABELS,
   orderAction,
   orderLinkPath,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+  paymentOptions,
+  payOrder,
+  resolvePayment,
   type BookstoreOrderDetail,
   type BookstoreOrderSummary,
   type CreatedOrder,
   type OrderAction,
   type OrderItem,
+  type OrderPayment,
   type OrderStatus,
+  type PaymentMethod,
   type PublicOrder,
 } from "@/lib/orders";
 import { CATEGORY_LABELS, formatDate } from "@/lib/school-lists";
@@ -68,11 +77,13 @@ function storeLabel(s: PickupStore): string {
 // ---------------------------------------------------------------- comprador
 
 /**
- * Formulario de reserva (pago en el local). Pide solo los datos mínimos del adulto responsable: nombre y un email o
+ * Formulario de reserva (en el local, seña u online según la oferta). Pide solo los datos mínimos del adulto responsable: nombre y un email o
  * teléfono. Nunca datos de alumnos. La clave de idempotencia se conserva entre reintentos del mismo envío.
  */
 export function OrderForm({ detail }: { detail: PublicOfferDetail }) {
   const { offer, stores } = detail;
+  const options = paymentOptions(offer);
+  const [method, setMethod] = useState<PaymentMethod | null>(options[0] ?? null);
   const [quantity, setQuantity] = useState(1);
   const [storeId, setStoreId] = useState(stores.length === 1 ? stores[0]!.id : "");
   const [name, setName] = useState("");
@@ -85,11 +96,10 @@ export function OrderForm({ detail }: { detail: PublicOfferDetail }) {
   const [created, setCreated] = useState<CreatedOrder | null>(null);
   const termsId = useId();
 
-  if (!offer.payAtStore) {
+  if (!method) {
     return (
       <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
-        Esta oferta solo acepta seña o pago online, que todavía no están disponibles en KitListo. Consultá en la
-        sucursal.
+        Esta oferta no tiene formas de pago disponibles en KitListo. Consultá en la sucursal.
       </p>
     );
   }
@@ -114,6 +124,7 @@ export function OrderForm({ detail }: { detail: PublicOfferDetail }) {
           offerId: offer.id,
           storeId,
           quantity,
+          paymentMethod: method ?? "PAY_AT_STORE",
           buyerName: name.trim(),
           buyerEmail: email.trim() || null,
           buyerPhone: phone.trim() || null,
@@ -135,7 +146,7 @@ export function OrderForm({ detail }: { detail: PublicOfferDetail }) {
     <form onSubmit={onSubmit} noValidate className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold">Reservar este kit</h2>
       <p className="text-sm text-slate-600">
-        Pagás en el local al retirar. La librería tiene 48 horas para confirmar tu pedido. No pedimos datos de alumnos.
+        La librería tiene 48 horas para confirmar tu pedido. No pedimos datos de alumnos ni de tarjetas.
       </p>
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col text-sm">
@@ -160,9 +171,24 @@ export function OrderForm({ detail }: { detail: PublicOfferDetail }) {
           </select>
         </label>
       </div>
-      <p className="text-sm font-medium">
-        Total: {formatPrice((Number(offer.price) * quantity).toFixed(2), offer.currency)}
-      </p>
+      {options.length > 1 ? (
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-medium">Forma de pago</legend>
+          {options.map((m) => (
+            <label key={m} className="flex items-center gap-2 text-sm">
+              <input type="radio" name="metodo" value={m} checked={method === m} onChange={() => setMethod(m)} />
+              {PAYMENT_METHOD_LABELS[m]}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <p className="text-sm">Forma de pago: {PAYMENT_METHOD_LABELS[method]}</p>
+      )}
+      <PayEstimate
+        total={Number(offer.price) * quantity}
+        payNow={estimatePayNow(offer, method, quantity)}
+        currency={offer.currency}
+      />
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Adulto responsable</legend>
         <label className="flex flex-col text-sm">
@@ -207,7 +233,15 @@ export function OrderForm({ detail }: { detail: PublicOfferDetail }) {
         <p className="font-medium">Condiciones de la reserva (versión provisional)</p>
         <ul className="ml-4 list-disc">
           <li>Vende {offer.seller.name}: la librería responde por los productos, el precio y el retiro.</li>
+          {method !== "PAY_AT_STORE" && (
+            <li>
+              El pago se hace ahora y tenés 10 minutos para completarlo; si no, el pedido vence y se liberan los kits.
+            </li>
+          )}
           <li>El pedido queda pendiente hasta que la librería lo confirme (hasta 48 horas); si no, vence.</li>
+          {method !== "PAY_AT_STORE" && (
+            <li>Si el pedido se cancela, se rechaza o vence, se reembolsa todo lo pagado.</li>
+          )}
           <li>Podés cancelarlo con tu enlace mientras la librería no haya empezado a prepararlo.</li>
           <li>Tu nombre y contacto se comparten con la librería solo para gestionar este pedido.</li>
         </ul>
@@ -234,6 +268,19 @@ export function OrderForm({ detail }: { detail: PublicOfferDetail }) {
   );
 }
 
+function PayEstimate({ total, payNow, currency }: { total: number; payNow: number; currency: string }) {
+  return (
+    <p className="text-sm font-medium">
+      Total: {formatPrice(total.toFixed(2), currency)}
+      {payNow > 0 &&
+        ` · pagás ahora ${formatPrice(payNow.toFixed(2), currency)} y en el local ${formatPrice(
+          (total - payNow).toFixed(2),
+          currency,
+        )}`}
+    </p>
+  );
+}
+
 /** Confirmación con el enlace privado: es la única forma de volver al pedido. */
 function OrderCreated({ created }: { created: CreatedOrder }) {
   const [copied, setCopied] = useState(false);
@@ -257,10 +304,17 @@ function OrderCreated({ created }: { created: CreatedOrder }) {
       <h2 id="pedido-creado" className="text-lg font-semibold">
         Pedido {created.order.code} enviado
       </h2>
-      <p>
-        {ORDER_STATUS_LABELS[created.order.status]}. Total {formatPrice(created.order.total, created.order.currency)}, a
-        pagar en el local.
-      </p>
+      {isAwaitingPayment(created.order.status) ? (
+        <p>
+          Para completar el pedido pagá {formatPrice(created.order.payment.payNow, created.order.currency)} en los
+          próximos 10 minutos desde &quot;Ver mi pedido&quot;. Si no, el pedido vence.
+        </p>
+      ) : (
+        <p>
+          {ORDER_STATUS_LABELS[created.order.status]}. Total {formatPrice(created.order.total, created.order.currency)},
+          a pagar en el local.
+        </p>
+      )}
       <p className="font-medium">
         Guardá este enlace: es la única forma de ver o cancelar tu pedido. Quien lo tenga puede verlo.
       </p>
@@ -275,7 +329,7 @@ function OrderCreated({ created }: { created: CreatedOrder }) {
           {copied ? "Copiado" : "Copiar enlace"}
         </button>
         <Link href={path} className={PRIMARY}>
-          Ver mi pedido
+          {isAwaitingPayment(created.order.status) ? "Ver mi pedido y pagar" : "Ver mi pedido"}
         </Link>
       </div>
       {created.order.buyer.email && <p className="text-sm text-slate-600">También te lo enviamos por email.</p>}
@@ -394,7 +448,7 @@ export function BuyerOrder({ token }: { token: string }) {
         <p className="text-lg">
           Estado: <strong>{ORDER_STATUS_LABELS[order.status]}</strong>
         </p>
-        {order.expiresAt && (
+        {order.expiresAt && order.status === "REQUESTED" && (
           <p className="text-sm text-slate-600">
             La librería tiene hasta el {formatDateTime(order.expiresAt)} para confirmarlo.
           </p>
@@ -412,8 +466,9 @@ export function BuyerOrder({ token }: { token: string }) {
         </p>
         <p>
           {order.quantity} {order.quantity === 1 ? "kit" : "kits"} × {formatPrice(order.unitPrice, order.currency)} ={" "}
-          <strong>{formatPrice(order.total, order.currency)}</strong> · pago en el local
+          <strong>{formatPrice(order.total, order.currency)}</strong>
         </p>
+        <PaymentLines payment={order.payment} method={order.paymentMethod} currency={order.currency} />
         <p>
           Retiro: {order.pickup.name}, {order.pickup.address}
           {order.pickup.notes ? ` (${order.pickup.notes})` : ""}
@@ -424,6 +479,9 @@ export function BuyerOrder({ token }: { token: string }) {
           {order.buyer.phone ? ` · ${order.buyer.phone}` : ""} · pedido el {formatDate(order.createdAt)}
         </p>
       </section>
+      {isAwaitingPayment(order.status) && (
+        <SimulatedPayment token={token} order={order} onChange={(data) => setState({ kind: "ready", data })} />
+      )}
       <ItemsTable items={order.items} caption="Composición del kit pedido" />
       {order.cancellable && !confirming && (
         <button type="button" onClick={() => setConfirming(true)} className={SECONDARY}>
@@ -450,9 +508,176 @@ export function BuyerOrder({ token }: { token: string }) {
   );
 }
 
+/** Montos del pedido según la forma de pago, más los intentos de cobro simulados. */
+function PaymentLines({
+  payment,
+  method,
+  currency,
+}: {
+  payment: OrderPayment;
+  method: PaymentMethod;
+  currency: string;
+}) {
+  return (
+    <div className="text-sm">
+      <p>
+        {PAYMENT_METHOD_LABELS[method]}
+        {method !== "PAY_AT_STORE" &&
+          ` · a pagar al pedir ${formatPrice(payment.payNow, currency)} · pagado ${formatPrice(payment.paid, currency)}`}
+        {` · saldo en el local ${formatPrice(payment.payAtStore, currency)}`}
+      </p>
+      {payment.attempts.length > 0 && (
+        <ul className="ml-4 list-disc text-slate-600">
+          {payment.attempts.map((a) => (
+            <li key={a.id}>
+              Pago simulado de {formatPrice(a.amount, currency)}: {PAYMENT_STATUS_LABELS[a.status]} (
+              {formatDateTime(a.updatedAt)})
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function useRemaining(deadline: string | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  if (!deadline) return null;
+  return Math.max(0, Math.floor((new Date(deadline).getTime() - now) / 1000));
+}
+
+/**
+ * Pantalla de pago SIMULADO: no se mueve dinero real ni se piden datos de tarjeta. El comprador elige el resultado
+ * (aprobado, rechazado o pendiente) y puede resolver después un pago pendiente, dentro del plazo de 10 minutos.
+ */
+function SimulatedPayment({
+  token,
+  order,
+  onChange,
+}: {
+  token: string;
+  order: PublicOrder;
+  onChange: (order: PublicOrder) => void;
+}) {
+  const [key, setKey] = useState(newKey);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const remaining = useRemaining(order.expiresAt);
+  const pending = order.payment.attempts.find((a) => a.status === "PENDING");
+
+  async function run(action: () => Promise<PublicOrder>, renewKey: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await action());
+      if (renewKey) setKey(newKey());
+    } catch (err) {
+      if (renewKey && err instanceof ApiError) setKey(newKey());
+      setError(errorMessage(err, "No pudimos registrar el pago simulado. Intentá de nuevo."));
+      if (err instanceof ApiError && err.status === 409) {
+        currentOrder(token)
+          .then(onChange)
+          .catch(() => undefined);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const minutes =
+    remaining === null ? null : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
+  return (
+    <section aria-labelledby="pago-simulado" className="space-y-3 rounded-lg border-2 border-amber-400 bg-amber-50 p-4">
+      <h2 id="pago-simulado" className="text-lg font-semibold">
+        Pago simulado — no se mueve dinero real
+      </h2>
+      <p>
+        Monto a pagar ahora: <strong>{formatPrice(order.payment.payNow, order.currency)}</strong>
+        {minutes !== null && (
+          <>
+            {" "}
+            · tiempo restante <span aria-live="polite">{minutes}</span>
+          </>
+        )}
+      </p>
+      <p className="text-sm text-slate-700">
+        Esta pantalla reemplaza a una pasarela de pagos solo en el entorno de prueba: elegí el resultado que querés
+        simular. No ingreses datos de tarjetas.
+      </p>
+      {pending ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>Hay un pago pendiente.</span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => run(() => resolvePayment(token, pending.id, "APPROVED"), false)}
+            className={PRIMARY}
+          >
+            Aprobar pago pendiente
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => run(() => resolvePayment(token, pending.id, "REJECTED"), false)}
+            className={SECONDARY}
+          >
+            Rechazar pago pendiente
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy || remaining === 0}
+            onClick={() => run(() => payOrder(token, "APPROVED", key), true)}
+            className={PRIMARY}
+          >
+            Aprobar pago
+          </button>
+          <button
+            type="button"
+            disabled={busy || remaining === 0}
+            onClick={() => run(() => payOrder(token, "REJECTED", key), true)}
+            className={SECONDARY}
+          >
+            Rechazar pago
+          </button>
+          <button
+            type="button"
+            disabled={busy || remaining === 0}
+            onClick={() => run(() => payOrder(token, "PENDING", key), true)}
+            className={SECONDARY}
+          >
+            Dejar pendiente
+          </button>
+        </div>
+      )}
+      {remaining === 0 && <p className="text-sm">El plazo terminó: recargá la página para ver el estado del pedido.</p>}
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------- librería
 
-const FILTERS: (OrderStatus | null)[] = [null, "REQUESTED", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "COMPLETED"];
+const FILTERS: (OrderStatus | null)[] = [
+  null,
+  "AWAITING_DEPOSIT",
+  "AWAITING_ONLINE_PAYMENT",
+  "REQUESTED",
+  "CONFIRMED",
+  "PREPARING",
+  "READY_FOR_PICKUP",
+  "COMPLETED",
+];
 
 /** Pedidos recibidos, del más nuevo al más viejo, con filtro por estado. */
 export function BookstoreOrderList() {
@@ -621,7 +846,9 @@ export function BookstoreOrderPanel({ orderId, isOwner }: { orderId: string; isO
         <h1 className="text-2xl font-semibold">Pedido {order.code}</h1>
         <p>
           Estado: <strong>{ORDER_STATUS_LABELS[order.status]}</strong>
-          {order.expiresAt && ` · confirmar antes del ${formatDateTime(order.expiresAt)}`}
+          {order.expiresAt &&
+            order.status === "REQUESTED" &&
+            ` · confirmar antes del ${formatDateTime(order.expiresAt)}`}
         </p>
         {order.rejectReason && <p className="text-sm text-slate-700">Motivo del rechazo: {order.rejectReason}</p>}
       </div>
@@ -646,9 +873,9 @@ export function BookstoreOrderPanel({ orderId, isOwner }: { orderId: string; isO
         </h2>
         <p className="text-sm text-slate-600">{order.listLabel}</p>
         <p>
-          Total {formatPrice(order.total, order.currency)} ({formatPrice(order.unitPrice, order.currency)} por kit) ·
-          pago en el local
+          Total {formatPrice(order.total, order.currency)} ({formatPrice(order.unitPrice, order.currency)} por kit)
         </p>
+        <PaymentLines payment={order.payment} method={order.paymentMethod} currency={order.currency} />
         <p>
           Retiro: {order.pickup.name}, {order.pickup.address}
         </p>
@@ -686,6 +913,11 @@ export function BookstoreOrderPanel({ orderId, isOwner }: { orderId: string; isO
             </button>
           </div>
         </div>
+      )}
+      {isAwaitingPayment(order.status) && (
+        <p className="text-sm text-slate-600">
+          El comprador todavía no completó el pago: podrás confirmarlo cuando el pago esté aprobado.
+        </p>
       )}
       {!isOwner && order.status === "REQUESTED" && (
         <p className="text-sm text-slate-600">Solo la persona propietaria puede confirmar o rechazar pedidos.</p>

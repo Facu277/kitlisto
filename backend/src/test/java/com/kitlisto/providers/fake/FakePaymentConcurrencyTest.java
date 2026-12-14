@@ -168,6 +168,13 @@ class FakePaymentConcurrencyTest {
         }
         assertThat(Arrays.stream(FakePaymentProvider.class.getDeclaredMethods())
                 .filter(m -> java.lang.reflect.Modifier.isPublic(m.getModifiers()))
-                .map(Method::getName)).containsExactlyInAnyOrder("charge", "refund", "programOutcome");
+                .map(Method::getName)).containsExactlyInAnyOrder("charge", "refund", "programOutcome",
+                        "resolvePending");
+        // El control de la simulacion solo recibe una clave/referencia y un estado: nunca datos de pago.
+        for (Method method : com.kitlisto.providers.PaymentSimulator.class.getMethods()) {
+            for (Class<?> parameter : method.getParameterTypes()) {
+                assertThat(parameter).as(method.getName()).isIn(String.class, PaymentProvider.Status.class);
+            }
+        }
     }
 }

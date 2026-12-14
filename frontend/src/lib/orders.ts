@@ -2,23 +2,102 @@ import { apiRequest } from "@/lib/api";
 import type { PageResult } from "@/lib/catalog";
 import type { ItemCategory } from "@/lib/school-lists";
 
-/** Pedidos (Fase 5a): comprador invitado con enlace privado y gestión de la librería. */
+/** Pedidos (Fase 5a/5b): comprador invitado con enlace privado, seña u online simulados y gestión de la librería. */
 
 export type OrderStatus =
-  "REQUESTED" | "CONFIRMED" | "PREPARING" | "READY_FOR_PICKUP" | "COMPLETED" | "CANCELLED" | "EXPIRED" | "REJECTED";
+  | "AWAITING_DEPOSIT"
+  | "AWAITING_ONLINE_PAYMENT"
+  | "REQUESTED"
+  | "CONFIRMED"
+  | "PREPARING"
+  | "READY_FOR_PICKUP"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "REJECTED";
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  AWAITING_DEPOSIT: "Esperando el pago de la seña",
+  AWAITING_ONLINE_PAYMENT: "Esperando el pago online",
   REQUESTED: "Pendiente de confirmación",
   CONFIRMED: "Confirmado",
   PREPARING: "En preparación",
   READY_FOR_PICKUP: "Listo para retirar",
   COMPLETED: "Entregado",
   CANCELLED: "Cancelado",
-  EXPIRED: "Vencido (sin respuesta de la librería)",
+  EXPIRED: "Vencido",
   REJECTED: "Rechazado por la librería",
 };
 
 export const MAX_ORDER_QUANTITY = 3;
+
+export type PaymentMethod = "PAY_AT_STORE" | "DEPOSIT" | "ONLINE";
+export type PaymentStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "REFUNDED_SIMULATED";
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  PENDING: "Pendiente",
+  APPROVED: "Aprobado",
+  REJECTED: "Rechazado",
+  EXPIRED: "Vencido",
+  REFUNDED_SIMULATED: "Reembolsado (simulado)",
+};
+
+export interface OrderPaymentAttempt {
+  id: string;
+  kind: "DEPOSIT" | "ONLINE";
+  amount: string;
+  status: PaymentStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Montos calculados por el servidor: lo que se paga al pedir, el saldo en el local y lo pagado vigente. */
+export interface OrderPayment {
+  payNow: string;
+  payAtStore: string;
+  paid: string;
+  attempts: OrderPaymentAttempt[];
+}
+
+export function isAwaitingPayment(status: OrderStatus): boolean {
+  return status === "AWAITING_DEPOSIT" || status === "AWAITING_ONLINE_PAYMENT";
+}
+
+interface PaymentOptionsOffer {
+  price: string;
+  deposit: { type: "FIXED" | "PERCENT"; value: string } | null;
+  payAtStore: boolean;
+  payOnline: boolean;
+}
+
+/** Formas de cobro que acepta la oferta, en orden de preferencia. */
+export function paymentOptions(offer: PaymentOptionsOffer): PaymentMethod[] {
+  const options: PaymentMethod[] = [];
+  if (offer.payAtStore) options.push("PAY_AT_STORE");
+  if (offer.deposit) options.push("DEPOSIT");
+  if (offer.payOnline) options.push("ONLINE");
+  return options;
+}
+
+/**
+ * Estimación para mostrar antes de pedir (el servidor calcula el monto real con la misma regla): seña porcentual sobre
+ * el total, seña fija por kit con el total como tope, online = total.
+ */
+export function estimatePayNow(offer: PaymentOptionsOffer, method: PaymentMethod, quantity: number): number {
+  const total = Number(offer.price) * quantity;
+  if (method === "ONLINE") return total;
+  if (method === "DEPOSIT" && offer.deposit) {
+    const value = Number(offer.deposit.value);
+    return offer.deposit.type === "PERCENT" ? Math.round(total * value) / 100 : Math.min(value * quantity, total);
+  }
+  return 0;
+}
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  PAY_AT_STORE: "Pago en el local al retirar",
+  DEPOSIT: "Seña ahora y el resto en el local",
+  ONLINE: "Pago online del total",
+};
 
 export interface OrderItem {
   position: number;
@@ -47,7 +126,7 @@ export interface PublicOrder {
   code: string;
   status: OrderStatus;
   quantity: number;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
   offerTitle: string;
   sellerName: string;
   unitPrice: string;
@@ -60,6 +139,7 @@ export interface PublicOrder {
   expiresAt: string | null;
   cancellable: boolean;
   rejectReason: string | null;
+  payment: OrderPayment;
   items: OrderItem[];
 }
 
@@ -73,6 +153,7 @@ export interface NewOrderInput {
   offerId: string;
   storeId: string;
   quantity: number;
+  paymentMethod: PaymentMethod;
   buyerName: string;
   buyerEmail: string | null;
   buyerPhone: string | null;
@@ -99,7 +180,7 @@ export interface BookstoreOrderDetail {
   code: string;
   status: OrderStatus;
   quantity: number;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
   offerId: string;
   offerTitle: string;
   unitPrice: string;
@@ -114,6 +195,7 @@ export interface BookstoreOrderDetail {
   updatedAt: string;
   expiresAt: string | null;
   closedAt: string | null;
+  payment: OrderPayment;
   items: OrderItem[];
 }
 
@@ -165,6 +247,33 @@ export function currentOrder(token: string): Promise<PublicOrder> {
 
 export function cancelOrder(token: string): Promise<PublicOrder> {
   return apiRequest<PublicOrder>("POST", "/orders/current/cancel", undefined, { [TOKEN_HEADER]: token });
+}
+
+/** Pago simulado (solo local/test/demo, sin dinero real): el comprador elige el resultado. */
+export function payOrder(
+  token: string,
+  outcome: "APPROVED" | "REJECTED" | "PENDING",
+  idempotencyKey: string,
+): Promise<PublicOrder> {
+  return apiRequest<PublicOrder>(
+    "POST",
+    "/orders/current/payments",
+    { outcome },
+    { [TOKEN_HEADER]: token, "Idempotency-Key": idempotencyKey },
+  );
+}
+
+export function resolvePayment(
+  token: string,
+  paymentId: string,
+  outcome: "APPROVED" | "REJECTED",
+): Promise<PublicOrder> {
+  return apiRequest<PublicOrder>(
+    "POST",
+    `/orders/current/payments/${encodeURIComponent(paymentId)}/resolve`,
+    { outcome },
+    { [TOKEN_HEADER]: token },
+  );
 }
 
 export function bookstoreOrders(status: OrderStatus | null, page: number): Promise<PageResult<BookstoreOrderSummary>> {

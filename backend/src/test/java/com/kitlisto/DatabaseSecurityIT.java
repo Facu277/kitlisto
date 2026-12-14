@@ -169,11 +169,18 @@ class DatabaseSecurityIT extends AbstractApiIT {
         return admin.queryForObject("INSERT INTO customer_order (tenant_id, code, offer_id, store_id, status, quantity, "
                 + "payment_method, offer_title, seller_name, unit_price, total, currency, list_label, store_name, "
                 + "store_address, buyer_name, buyer_email, access_token_hash, idempotency_key, request_hash, expires_at, "
-                + "closed_at, data_origin) VALUES (?, ?, ?, ?, ?, 1, 'PAY_AT_STORE', 'Kit QA', 'Libreria QA', 10, 10, "
+                + "closed_at, pay_at_store_amount, data_origin) VALUES (?, ?, ?, ?, ?, 1, 'PAY_AT_STORE', 'Kit QA', "
+                + "'Libreria QA', 10, 10, "
                 + "'ARS', 'Escuela QA', 'Sucursal QA', 'Calle 1', 'Adulto QA', 'qa@example.test', ?, ?, ?, "
-                + "now() + interval '48 hours', " + (closed ? "now()" : "NULL") + ", 'synthetic') RETURNING id",
+                + "now() + interval '48 hours', " + (closed ? "now()" : "NULL") + ", 10, 'synthetic') RETURNING id",
                 UUID.class, store.tenantId(), "KL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(), offer,
                 storeId, status, tokenHash, UUID.randomUUID(), "0".repeat(64));
+    }
+
+    private void insertPayment(TestData.Bookstore store, UUID order) {
+        admin.update("INSERT INTO order_payment (tenant_id, order_id, kind, amount, currency, idempotency_key, "
+                + "provider_reference, status, data_origin) VALUES (?, ?, 'DEPOSIT', 5, 'ARS', ?, ?, 'REJECTED', "
+                + "'synthetic')", store.tenantId(), order, UUID.randomUUID(), "fakepay_" + UUID.randomUUID());
     }
 
     @Test
@@ -183,6 +190,8 @@ class DatabaseSecurityIT extends AbstractApiIT {
         String hashA = "a".repeat(63) + "1";
         UUID orderA = insertOrder(a, hashA, "REQUESTED");
         UUID orderB = insertOrder(b, "b".repeat(63) + "2", "REQUESTED");
+        insertPayment(a, orderA);
+        insertPayment(b, orderB);
 
         try (Connection c = DbConnections.app()) {
             execute(c, "SELECT set_config('app.order_token_hash', '" + hashA + "', false)");
@@ -191,6 +200,9 @@ class DatabaseSecurityIT extends AbstractApiIT {
             assertThat(count(c, "SELECT count(*) FROM offer")).as("nada mas del tenant").isZero();
             assertThat(count(c, "SELECT count(*) FROM tenant_membership")).isZero();
             assertThat(update(c, "UPDATE customer_order SET status = 'CANCELLED' WHERE id = ?", orderA)).isZero();
+            assertThat(count(c, "SELECT count(*) FROM order_payment")).as("solo los pagos de su pedido").isOne();
+            assertThat(count(c, "SELECT count(*) FROM order_payment WHERE order_id = ?", orderB)).isZero();
+            assertThat(update(c, "UPDATE order_payment SET status = 'APPROVED' WHERE order_id = ?", orderA)).isZero();
             assertDenied(c, "INSERT INTO customer_order_item (tenant_id, order_id, position, category, description, "
                     + "mandatory, requested_quantity, data_origin) VALUES ('" + a.tenantId() + "', '" + orderA
                     + "', 1, 'ARTE', 'x', true, 1, 'synthetic')");

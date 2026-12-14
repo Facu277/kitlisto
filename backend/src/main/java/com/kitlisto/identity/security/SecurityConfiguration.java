@@ -170,7 +170,8 @@ class SecurityConfiguration {
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/marketplace/**").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll();
                     // Pedidos de compradores invitados (5a): con CSRF y limite por IP; el enlace privado autoriza.
-                    auth.requestMatchers(HttpMethod.POST, "/api/v1/orders", "/api/v1/orders/current/cancel").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/orders", "/api/v1/orders/current/cancel",
+                            "/api/v1/orders/current/payments", "/api/v1/orders/current/payments/*/resolve").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/current").permitAll();
                     if (apiDocsEnabled) { // solo perfil local (application-local.yml)
                         auth.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**").permitAll();

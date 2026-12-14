@@ -40,10 +40,10 @@ public class OrderService {
     public OrderDetail get(UUID id) {
         TenantContext ctx = TenantContextHolder.require();
         Order order = orders.findById(ctx.tenantId(), id, false).orElseThrow(ResourceNotFoundException::new);
-        if (OrderModels.REQUESTED.equals(order.status()) && !order.expiresAt().isAfter(lifecycle.now())) {
+        if (order.overdue(lifecycle.now())) {
             order = lifecycle.settle(locked(ctx, id));
         }
-        return new OrderDetail(order, orders.items(order.id()));
+        return lifecycle.detail(order);
     }
 
     /**
@@ -83,15 +83,16 @@ public class OrderService {
     private OrderDetail act(UUID id, Set<String> from, String to, String reason, String message) {
         TenantContext ctx = TenantContextHolder.require();
         Order updated = lifecycle.transition(locked(ctx, id), from, to, ActorType.USER, ctx.userId(), reason, message);
-        return new OrderDetail(updated, orders.items(updated.id()));
+        return lifecycle.detail(updated);
     }
 
     /** Vence los pendientes de esta libreria cuyo plazo paso (la lista muestra el estado real). */
     private void expireStale(TenantContext ctx) {
-        List<Order> pending = orders.list(ctx.tenantId(), OrderModels.REQUESTED, 200, 0);
-        for (Order order : pending) {
-            if (!order.expiresAt().isAfter(lifecycle.now())) {
-                lifecycle.settle(locked(ctx, order.id()));
+        for (String status : OrderModels.WITH_DEADLINE) {
+            for (Order order : orders.list(ctx.tenantId(), status, 200, 0)) {
+                if (order.overdue(lifecycle.now())) {
+                    lifecycle.settle(locked(ctx, order.id()));
+                }
             }
         }
     }

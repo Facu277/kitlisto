@@ -5,6 +5,9 @@ import com.kitlisto.orders.OrderModels.Created;
 import com.kitlisto.orders.OrderModels.NewOrder;
 import com.kitlisto.orders.OrderTokens;
 import com.kitlisto.orders.web.OrderRequests.CreateOrderRequest;
+import com.kitlisto.orders.web.OrderRequests.ResolvePaymentRequest;
+import com.kitlisto.orders.web.OrderRequests.SimulatedPaymentRequest;
+import com.kitlisto.providers.PaymentProvider;
 import com.kitlisto.orders.web.OrderResponses.CreatedOrderResponse;
 import com.kitlisto.orders.web.OrderResponses.PublicOrderResponse;
 import com.kitlisto.shared.ResourceNotFoundException;
@@ -15,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -42,10 +46,11 @@ public class OrderController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("permitAll()")
-    @Operation(summary = "Pide un kit (pago en el local). Idempotency-Key obligatoria; devuelve el enlace privado")
+    @Operation(summary = "Pide un kit (en el local, sena u online). Idempotency-Key obligatoria; devuelve el enlace privado")
     public ResponseEntity<CreatedOrderResponse> create(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
                                                        @Valid @RequestBody CreateOrderRequest body) {
-        Created created = orders.create(new NewOrder(body.offerId(), body.storeId(), body.quantity(), body.buyerName(),
+        Created created = orders.create(new NewOrder(body.offerId(), body.storeId(), body.quantity(),
+                body.paymentMethod(), body.buyerName(),
                 body.buyerEmail(), body.buyerPhone(), idempotencyKey));
         return ResponseEntity.status(created.replayed() ? 200 : 201)
                 .header("Cache-Control", "no-store")
@@ -66,6 +71,26 @@ public class OrderController {
     public ResponseEntity<PublicOrderResponse> cancel(@RequestHeader(TOKEN_HEADER) String token) {
         return ResponseEntity.ok().header("Cache-Control", "no-store")
                 .body(PublicOrderResponse.from(orders.cancel(checked(token))));
+    }
+
+    @PostMapping(path = "/current/payments", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("permitAll()")
+    @Operation(summary = "Pago simulado (sena u online) del pedido del enlace; solo local/test/demo, sin dinero real")
+    public ResponseEntity<PublicOrderResponse> pay(@RequestHeader(TOKEN_HEADER) String token,
+                                                   @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+                                                   @Valid @RequestBody SimulatedPaymentRequest body) {
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(PublicOrderResponse.from(
+                orders.pay(checked(token), PaymentProvider.Status.valueOf(body.outcome()), idempotencyKey)));
+    }
+
+    @PostMapping(path = "/current/payments/{paymentId}/resolve", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("permitAll()")
+    @Operation(summary = "Resuelve un pago simulado pendiente del pedido del enlace (aprobado o rechazado)")
+    public ResponseEntity<PublicOrderResponse> resolve(@RequestHeader(TOKEN_HEADER) String token,
+                                                       @PathVariable UUID paymentId,
+                                                       @Valid @RequestBody ResolvePaymentRequest body) {
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(PublicOrderResponse.from(
+                orders.resolvePayment(checked(token), paymentId, PaymentProvider.Status.valueOf(body.outcome()))));
     }
 
     private static String checked(String token) {

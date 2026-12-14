@@ -352,7 +352,7 @@ class OrdersIT extends AbstractOfferIT {
                 UUID.randomUUID()))).as("sucursal ajena").isEqualTo("OFFER_NOT_ORDERABLE");
         assertThat(stockOf(offerId)).isEqualTo(3);
 
-        // Borrador: invisible (404). Solo sena/online: 409 hasta la 5b.
+        // Borrador: invisible (404). Forma de pago que la oferta no acepta: 409.
         String draft = create(f.owner(), f.versionId(), false).json().get("offer").get("id").asString();
         assertThat(order(f, draft, 1).status()).isEqualTo(404);
         admin.update("UPDATE offer SET pay_at_store = false, pay_online = true WHERE id = ?::uuid", offerId);

@@ -72,6 +72,7 @@ const ORDER: PublicOrder = {
   expiresAt: "2027-02-03T12:00:00Z",
   cancellable: true,
   rejectReason: null,
+  payment: { payNow: "0.00", payAtStore: "4000.00", paid: "0.00", attempts: [] },
   items: [
     {
       position: 1,
@@ -124,6 +125,7 @@ describe("OrderForm", () => {
       offerId: "o1",
       storeId: "s1",
       quantity: 2,
+      paymentMethod: "PAY_AT_STORE",
       buyerName: "Adulto Ficticio",
       buyerEmail: "adulto@example.test",
       buyerPhone: null,
@@ -151,8 +153,46 @@ describe("OrderForm", () => {
     const { unmount: u2 } = render(<OrderForm detail={{ ...DETAIL, offer: { ...DETAIL.offer, available: false } }} />);
     expect(screen.queryByRole("button", { name: "Reservar" })).not.toBeInTheDocument();
     u2();
-    render(<OrderForm detail={{ ...DETAIL, offer: { ...DETAIL.offer, payAtStore: false, payOnline: true } }} />);
-    expect(screen.getByText(/solo acepta seña o pago online/)).toBeInTheDocument();
+    render(<OrderForm detail={{ ...DETAIL, offer: { ...DETAIL.offer, payAtStore: false, payOnline: false } }} />);
+    expect(screen.getByText(/no tiene formas de pago disponibles/)).toBeInTheDocument();
+  });
+
+  it("deja elegir seña u online, estima lo que se paga ahora y lleva a pagar", async () => {
+    const awaiting: PublicOrder = {
+      ...ORDER,
+      status: "AWAITING_DEPOSIT",
+      paymentMethod: "DEPOSIT",
+      payment: { payNow: "1000.00", payAtStore: "3000.00", paid: "0.00", attempts: [] },
+    };
+    const { calls } = installFakeFetch({
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/orders": json(201, { accessToken: TOKEN, replayed: false, order: awaiting }),
+    });
+    const offer = { ...DETAIL.offer, deposit: { type: "PERCENT" as const, value: "25" }, payOnline: true };
+    render(<OrderForm detail={{ ...DETAIL, offer }} />);
+
+    expect(screen.getByRole("radio", { name: "Pago en el local al retirar" })).toBeChecked();
+    await userEvent.selectOptions(screen.getByLabelText("Cantidad de kits"), "2");
+    await userEvent.click(screen.getByRole("radio", { name: "Seña ahora y el resto en el local" }));
+    expect(screen.getByText(/Total:/)).toHaveTextContent(/pagás ahora \$\s?1\.000,00 y en el local \$\s?3\.000,00/);
+    expect(screen.getByText(/se reembolsa todo lo pagado/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Pago online del total" }));
+    expect(screen.getByText(/Total:/)).toHaveTextContent(/pagás ahora \$\s?4\.000,00/);
+    await userEvent.click(screen.getByRole("radio", { name: "Seña ahora y el resto en el local" }));
+
+    await userEvent.type(screen.getByLabelText("Nombre y apellido"), "Adulto Ficticio");
+    await userEvent.type(screen.getByLabelText("Email"), "adulto@example.test");
+    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+
+    expect(await screen.findByText(/en los próximos 10 minutos/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver mi pedido y pagar" })).toHaveAttribute(
+      "href",
+      `/kits/pedido/${TOKEN}`,
+    );
+    const body = JSON.parse(calls.find((c) => c.method === "POST")!.init.body as string);
+    expect(body.paymentMethod).toBe("DEPOSIT");
+    expect(body).not.toHaveProperty("payNow");
   });
 });
 
@@ -180,6 +220,53 @@ describe("BuyerOrder", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
     expect(await screen.findByText("Cancelado")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+  });
+
+  it("simula el pago: rechazado, pendiente y luego aprobado, sin datos de tarjeta", async () => {
+    const base: PublicOrder = {
+      ...ORDER,
+      status: "AWAITING_ONLINE_PAYMENT",
+      paymentMethod: "ONLINE",
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      payment: { payNow: "4000.00", payAtStore: "0.00", paid: "0.00", attempts: [] },
+    };
+    const attempt = (status: string) => ({
+      id: "p1",
+      kind: "ONLINE",
+      amount: "4000.00",
+      status,
+      createdAt: ORDER.createdAt,
+      updatedAt: ORDER.createdAt,
+    });
+    const pending = { ...base, payment: { ...base.payment, attempts: [attempt("PENDING")] } };
+    const approved = {
+      ...base,
+      status: "REQUESTED",
+      expiresAt: "2027-02-03T12:00:00Z",
+      payment: { ...base.payment, paid: "4000.00", attempts: [attempt("APPROVED")] },
+    };
+    const { calls } = installFakeFetch({
+      "GET /api/v1/orders/current": json(200, base),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/orders/current/payments": json(200, pending),
+      "POST /api/v1/orders/current/payments/p1/resolve": json(200, approved),
+    });
+    render(<BuyerOrder token={TOKEN} />);
+
+    expect(await screen.findByRole("heading", { name: "Pago simulado — no se mueve dinero real" })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tarjeta/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Dejar pendiente" }));
+    expect(await screen.findByText("Hay un pago pendiente.")).toBeInTheDocument();
+    const pay = calls.find((c) => c.url.endsWith("/orders/current/payments"))!;
+    expect(JSON.parse(pay.init.body as string)).toEqual({ outcome: "PENDING" });
+    expect(headersOf(pay.init)["X-Order-Token"]).toBe(TOKEN);
+    expect(headersOf(pay.init)["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
+
+    await userEvent.click(screen.getByRole("button", { name: "Aprobar pago pendiente" }));
+    expect(await screen.findByText("Pendiente de confirmación")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Pago simulado/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Pago simulado de .*: Aprobado/)).toBeInTheDocument();
+    expect(calls.every((c) => !c.url.includes(TOKEN))).toBe(true);
   });
 
   it("no consulta la API con un enlace mal formado y explica si no existe", async () => {
@@ -214,6 +301,7 @@ describe("pedidos de la librería", () => {
     updatedAt: ORDER.createdAt,
     expiresAt: ORDER.expiresAt,
     closedAt: null,
+    payment: ORDER.payment,
     items: ORDER.items,
   };
 

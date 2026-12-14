@@ -148,7 +148,7 @@ export function paymentSummary(offer: OfferCard): string {
     parts.push(
       offer.deposit.type === "PERCENT"
         ? `Seña ${Number(offer.deposit.value)}%`
-        : `Seña ${formatPrice(offer.deposit.value, offer.currency)}`,
+        : `Seña ${formatPrice(offer.deposit.value, offer.currency)} por kit`,
     );
   }
   if (offer.payOnline) parts.push("Pago online");

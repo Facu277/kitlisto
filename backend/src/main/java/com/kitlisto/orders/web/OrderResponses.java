@@ -5,6 +5,7 @@ import com.kitlisto.orders.OrderModels.Created;
 import com.kitlisto.orders.OrderModels.Order;
 import com.kitlisto.orders.OrderModels.OrderDetail;
 import com.kitlisto.orders.OrderModels.OrderItem;
+import com.kitlisto.orders.OrderModels.Payment;
 import com.kitlisto.shared.SupplyCategory;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -29,6 +30,25 @@ public final class OrderResponses {
     public record BuyerResponse(String name, String email, String phone) {
     }
 
+    /** Intento de cobro simulado. Sin referencia del proveedor ni datos de tarjeta. */
+    public record PaymentResponse(UUID id, String kind, @Schema(type = "string", example = "5000.00") String amount,
+                                  String status, Instant createdAt, Instant updatedAt) {
+        static PaymentResponse from(Payment p) {
+            return new PaymentResponse(p.id(), p.kind(), money(p.amount()), p.status(), p.createdAt(), p.updatedAt());
+        }
+    }
+
+    /** Lo que se paga al pedir, el saldo en el local y lo efectivamente pagado (aprobado y no reembolsado). */
+    public record PaymentSummary(@Schema(type = "string") String payNow, @Schema(type = "string") String payAtStore,
+                                 @Schema(type = "string") String paid, List<PaymentResponse> attempts) {
+        static PaymentSummary from(OrderDetail d) {
+            BigDecimal paid = d.payments().stream().filter(p -> "APPROVED".equals(p.status()))
+                    .map(Payment::amount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+            return new PaymentSummary(money(d.order().payNowAmount()), money(d.order().payAtStoreAmount()),
+                    money(paid), d.payments().stream().map(PaymentResponse::from).toList());
+        }
+    }
+
     public record OrderItemResponse(int position, SupplyCategory category, String description, boolean mandatory,
                                     int requestedQuantity, String productName, String productBrand,
                                     Integer productQuantity) {
@@ -44,15 +64,15 @@ public final class OrderResponses {
                                       @Schema(type = "string", example = "50000.00") String total, String currency,
                                       String listLabel, PickupResponse pickup, BuyerResponse buyer, Instant createdAt,
                                       Instant expiresAt, boolean cancellable, String rejectReason,
-                                      List<OrderItemResponse> items) {
+                                      PaymentSummary payment, List<OrderItemResponse> items) {
         public static PublicOrderResponse from(OrderDetail d) {
             Order o = d.order();
             return new PublicOrderResponse(o.code(), o.status(), o.quantity(), o.paymentMethod(), o.offerTitle(),
                     o.sellerName(), money(o.unitPrice()), money(o.total()), o.currency(), o.listLabel(),
                     new PickupResponse(o.storeName(), o.storeAddress(), o.storeNotes()),
                     new BuyerResponse(o.buyer().name(), o.buyer().email(), o.buyer().phone()), o.createdAt(),
-                    OrderModels.REQUESTED.equals(o.status()) ? o.expiresAt() : null,
-                    OrderModels.BUYER_CANCELLABLE.contains(o.status()), o.rejectReason(),
+                    OrderModels.WITH_DEADLINE.contains(o.status()) ? o.expiresAt() : null,
+                    OrderModels.BUYER_CANCELLABLE.contains(o.status()), o.rejectReason(), PaymentSummary.from(d),
                     d.items().stream().map(OrderItemResponse::from).toList());
         }
     }
@@ -76,7 +96,7 @@ public final class OrderResponses {
         public static BookstoreOrderSummary from(Order o) {
             return new BookstoreOrderSummary(o.id(), o.code(), o.status(), o.quantity(), money(o.total()),
                     o.currency(), o.offerTitle(), o.listLabel(), o.buyer().name(), o.storeName(), o.createdAt(),
-                    OrderModels.REQUESTED.equals(o.status()) ? o.expiresAt() : null);
+                    OrderModels.WITH_DEADLINE.contains(o.status()) ? o.expiresAt() : null);
         }
     }
 
@@ -86,7 +106,8 @@ public final class OrderResponses {
                                        @Schema(type = "string", example = "50000.00") String total, String currency,
                                        String listLabel, PickupResponse pickup, BuyerResponse buyer,
                                        boolean anonymized, String rejectReason, Instant createdAt, Instant updatedAt,
-                                       Instant expiresAt, Instant closedAt, List<OrderItemResponse> items) {
+                                       Instant expiresAt, Instant closedAt, PaymentSummary payment,
+                                       List<OrderItemResponse> items) {
         public static BookstoreOrderDetail from(OrderDetail d) {
             Order o = d.order();
             return new BookstoreOrderDetail(o.id(), o.code(), o.status(), o.quantity(), o.paymentMethod(), o.offerId(),
@@ -94,8 +115,8 @@ public final class OrderResponses {
                     new PickupResponse(o.storeName(), o.storeAddress(), o.storeNotes()),
                     new BuyerResponse(o.buyer().name(), o.buyer().email(), o.buyer().phone()), o.anonymized(),
                     o.rejectReason(), o.createdAt(), o.updatedAt(),
-                    OrderModels.REQUESTED.equals(o.status()) ? o.expiresAt() : null, o.closedAt(),
-                    d.items().stream().map(OrderItemResponse::from).toList());
+                    OrderModels.WITH_DEADLINE.contains(o.status()) ? o.expiresAt() : null, o.closedAt(),
+                    PaymentSummary.from(d), d.items().stream().map(OrderItemResponse::from).toList());
         }
     }
 }

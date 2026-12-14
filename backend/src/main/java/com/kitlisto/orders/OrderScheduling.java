@@ -24,7 +24,7 @@ class OrderScheduling {
         this.maintenance = maintenance;
     }
 
-    @Scheduled(initialDelayString = "PT1M", fixedDelayString = "${kitlisto.orders.maintenance.interval:PT5M}")
+    @Scheduled(initialDelayString = "PT1M", fixedDelayString = "${kitlisto.orders.maintenance.interval:PT1M}")
     void tick() {
         try {
             maintenance.run();

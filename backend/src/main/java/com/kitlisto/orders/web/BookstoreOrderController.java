@@ -39,7 +39,7 @@ public class BookstoreOrderController {
     @Operation(summary = "Pedidos de la librería, del más nuevo al más viejo, filtrables por estado")
     public PageResult<BookstoreOrderSummary> list(
             @RequestParam(required = false)
-            @Pattern(regexp = "REQUESTED|CONFIRMED|PREPARING|READY_FOR_PICKUP|COMPLETED|CANCELLED|EXPIRED|REJECTED")
+            @Pattern(regexp = "AWAITING_DEPOSIT|AWAITING_ONLINE_PAYMENT|REQUESTED|CONFIRMED|PREPARING|READY_FOR_PICKUP|COMPLETED|CANCELLED|EXPIRED|REJECTED")
             String status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {

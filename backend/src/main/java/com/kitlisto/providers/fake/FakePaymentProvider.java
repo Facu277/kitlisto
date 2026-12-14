@@ -2,6 +2,7 @@ package com.kitlisto.providers.fake;
 
 import com.kitlisto.providers.FakeProvider;
 import com.kitlisto.providers.PaymentProvider;
+import com.kitlisto.providers.PaymentSimulator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * El resultado por defecto es APPROVED; las pruebas pueden programar otro resultado por idempotency key.
  * Idempotente por key (otra solicitud con la misma key es un conflicto) y con tope de memoria.
  */
-public class FakePaymentProvider implements PaymentProvider, FakeProvider {
+public class FakePaymentProvider implements PaymentProvider, PaymentSimulator, FakeProvider {
 
     private static final Logger log = LoggerFactory.getLogger(FakePaymentProvider.class);
 
@@ -45,6 +46,7 @@ public class FakePaymentProvider implements PaymentProvider, FakeProvider {
     }
 
     /** Programa el resultado simulado para una idempotency key. Solo para pruebas y demo. */
+    @Override
     public void programOutcome(String idempotencyKey, Status status) {
         if (status == Status.REFUNDED_SIMULATED) {
             throw new IllegalArgumentException("REFUNDED_SIMULATED solo se obtiene con refund()");
@@ -99,5 +101,29 @@ public class FakePaymentProvider implements PaymentProvider, FakeProvider {
                     current.amount(), current.currency(), clock.instant());
         });
         return refunded;
+    }
+
+    @Override
+    public Result resolvePending(String paymentReference, Status status) {
+        if (paymentReference == null) {
+            throw new IllegalArgumentException("Pago simulado inexistente");
+        }
+        if (status != Status.APPROVED && status != Status.REJECTED && status != Status.EXPIRED) {
+            throw new IllegalArgumentException("Un pago pendiente solo se resuelve como APPROVED, REJECTED o EXPIRED");
+        }
+        return byReference.compute(paymentReference, (reference, current) -> {
+            if (current == null) {
+                throw new IllegalArgumentException("Pago simulado inexistente");
+            }
+            if (current.status() == status) {
+                return current; // idempotente
+            }
+            if (current.status() != Status.PENDING) {
+                throw new IllegalStateException("El pago ya se resolvio: " + current.status());
+            }
+            log.info("Pago simulado ref={} resuelto status={} (sin gateway)", reference, status);
+            return new Result(reference, current.orderId(), status, current.amount(), current.currency(),
+                    clock.instant());
+        });
     }
 }

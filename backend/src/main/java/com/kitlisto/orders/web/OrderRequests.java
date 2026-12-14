@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
@@ -23,6 +24,7 @@ public final class OrderRequests {
     public record CreateOrderRequest(@NotNull UUID offerId,
                                      @NotNull UUID storeId,
                                      @Min(1) @Max(3) int quantity,
+                                     @Pattern(regexp = "PAY_AT_STORE|DEPOSIT|ONLINE") String paymentMethod,
                                      @NotBlank @Size(max = 80) @SafeText String buyerName,
                                      @Size(max = 254) @SafeText String buyerEmail,
                                      @Size(max = 20) @SafeText String buyerPhone,
@@ -32,6 +34,14 @@ public final class OrderRequests {
         public String toString() {
             return "CreateOrderRequest[***]";
         }
+    }
+
+    /** Resultado elegido en la pantalla de pago simulado (solo local/test/demo). Sin datos de tarjeta. */
+    public record SimulatedPaymentRequest(@NotNull @Pattern(regexp = "APPROVED|REJECTED|PENDING") String outcome) {
+    }
+
+    /** Resolucion de un pago simulado pendiente. */
+    public record ResolvePaymentRequest(@NotNull @Pattern(regexp = "APPROVED|REJECTED") String outcome) {
     }
 
     public record RejectOrderRequest(@Size(max = 300) @SafeText String reason) {

@@ -4,6 +4,7 @@ import com.kitlisto.orders.OrderModels.Buyer;
 import com.kitlisto.orders.OrderModels.Due;
 import com.kitlisto.orders.OrderModels.Order;
 import com.kitlisto.orders.OrderModels.OrderItem;
+import com.kitlisto.orders.OrderModels.Payment;
 import com.kitlisto.shared.DataOrigin;
 import com.kitlisto.shared.SupplyCategory;
 import org.springframework.jdbc.core.RowMapper;
@@ -26,7 +27,7 @@ class OrderRepository {
     private static final String COLUMNS = "id, tenant_id, code, offer_id, store_id, status, quantity, payment_method, "
             + "offer_title, seller_name, unit_price, total, currency, list_label, store_name, store_address, store_notes, "
             + "buyer_name, buyer_email, buyer_phone, anonymized_at, reject_reason, expires_at, closed_at, created_at, "
-            + "updated_at, request_hash";
+            + "updated_at, request_hash, pay_now_amount, pay_at_store_amount";
 
     private static final RowMapper<Order> MAPPER = (rs, n) -> new Order(rs.getObject("id", UUID.class),
             rs.getObject("tenant_id", UUID.class), rs.getString("code"), rs.getObject("offer_id", UUID.class),
@@ -40,7 +41,18 @@ class OrderRepository {
             instant(rs.getObject("expires_at", OffsetDateTime.class)),
             instant(rs.getObject("closed_at", OffsetDateTime.class)),
             instant(rs.getObject("created_at", OffsetDateTime.class)),
-            instant(rs.getObject("updated_at", OffsetDateTime.class)), rs.getString("request_hash"));
+            instant(rs.getObject("updated_at", OffsetDateTime.class)), rs.getString("request_hash"),
+            rs.getBigDecimal("pay_now_amount"), rs.getBigDecimal("pay_at_store_amount"));
+
+    private static final String PAYMENT_COLUMNS = "id, order_id, kind, amount, currency, status, provider_reference, "
+            + "idempotency_key, created_at, updated_at, refunded_at";
+
+    private static final RowMapper<Payment> PAYMENT = (rs, n) -> new Payment(rs.getObject("id", UUID.class),
+            rs.getObject("order_id", UUID.class), rs.getString("kind"), rs.getBigDecimal("amount"),
+            rs.getString("currency"), rs.getString("status"), rs.getString("provider_reference"),
+            rs.getObject("idempotency_key", UUID.class), instant(rs.getObject("created_at", OffsetDateTime.class)),
+            instant(rs.getObject("updated_at", OffsetDateTime.class)),
+            instant(rs.getObject("refunded_at", OffsetDateTime.class)));
 
     private static final RowMapper<OrderItem> ITEM = (rs, n) -> new OrderItem(rs.getInt("position"),
             SupplyCategory.valueOf(rs.getString("category")), rs.getString("description"), rs.getBoolean("mandatory"),
@@ -57,20 +69,22 @@ class OrderRepository {
                   String offerTitle, String sellerName, BigDecimal unitPrice, BigDecimal total, String currency,
                   String listLabel, String storeName, String storeAddress, String storeNotes, String buyerName,
                   String buyerEmail, String buyerPhone, String tokenHash, UUID idempotencyKey, String requestHash,
-                  Instant expiresAt) {
+                  Instant expiresAt, String status, BigDecimal payNowAmount, BigDecimal payAtStoreAmount) {
     }
 
     Order insert(Insert i) {
         return jdbc.sql("INSERT INTO customer_order (tenant_id, code, offer_id, store_id, quantity, payment_method, "
                         + "offer_title, seller_name, unit_price, total, currency, list_label, store_name, store_address, "
                         + "store_notes, buyer_name, buyer_email, buyer_phone, access_token_hash, idempotency_key, "
-                        + "request_hash, expires_at, data_origin) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING " + COLUMNS)
+                        + "request_hash, expires_at, status, pay_now_amount, pay_at_store_amount, data_origin) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING "
+                        + COLUMNS)
                 .param(i.tenantId()).param(i.code()).param(i.offerId()).param(i.storeId()).param(i.quantity())
                 .param(i.paymentMethod()).param(i.offerTitle()).param(i.sellerName()).param(i.unitPrice())
                 .param(i.total()).param(i.currency()).param(i.listLabel()).param(i.storeName()).param(i.storeAddress())
                 .param(i.storeNotes()).param(i.buyerName()).param(i.buyerEmail()).param(i.buyerPhone())
                 .param(i.tokenHash()).param(i.idempotencyKey()).param(i.requestHash()).param(utc(i.expiresAt()))
+                .param(i.status()).param(i.payNowAmount()).param(i.payAtStoreAmount())
                 .param(DataOrigin.SYNTHETIC)
                 .query(MAPPER).single();
     }
@@ -150,6 +164,46 @@ class OrderRepository {
                 .query(MAPPER).single();
     }
 
+    /** Pago aprobado: pasa a esperar la confirmacion de la libreria con un plazo nuevo. */
+    Order awaitConfirmation(UUID tenantId, UUID id, Instant expiresAt) {
+        return jdbc.sql("UPDATE customer_order SET status = 'REQUESTED', expires_at = ? WHERE id = ? AND tenant_id = ? "
+                        + "RETURNING " + COLUMNS)
+                .param(utc(expiresAt)).param(id).param(tenantId).query(MAPPER).single();
+    }
+
+    // ---------------------------------------------------------------- pagos
+
+    Payment insertPayment(UUID tenantId, UUID orderId, String kind, BigDecimal amount, String currency, UUID key,
+                          String reference, String status) {
+        return jdbc.sql("INSERT INTO order_payment (tenant_id, order_id, kind, amount, currency, idempotency_key, "
+                        + "provider_reference, status, data_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING "
+                        + PAYMENT_COLUMNS)
+                .param(tenantId).param(orderId).param(kind).param(amount).param(currency).param(key).param(reference)
+                .param(status).param(DataOrigin.SYNTHETIC).query(PAYMENT).single();
+    }
+
+    List<Payment> payments(UUID orderId) {
+        return jdbc.sql("SELECT " + PAYMENT_COLUMNS + " FROM order_payment WHERE order_id = ? ORDER BY created_at, id")
+                .param(orderId).query(PAYMENT).list();
+    }
+
+    Optional<Payment> findPayment(UUID tenantId, UUID orderId, UUID paymentId) {
+        return jdbc.sql("SELECT " + PAYMENT_COLUMNS + " FROM order_payment WHERE id = ? AND order_id = ? AND tenant_id = ? "
+                        + "FOR UPDATE")
+                .param(paymentId).param(orderId).param(tenantId).query(PAYMENT).optional();
+    }
+
+    Optional<Payment> findPaymentByKey(UUID tenantId, UUID key) {
+        return jdbc.sql("SELECT " + PAYMENT_COLUMNS + " FROM order_payment WHERE tenant_id = ? AND idempotency_key = ?")
+                .param(tenantId).param(key).query(PAYMENT).optional();
+    }
+
+    Payment updatePayment(UUID tenantId, UUID id, String status, Instant refundedAt) {
+        return jdbc.sql("UPDATE order_payment SET status = ?, refunded_at = ? WHERE id = ? AND tenant_id = ? RETURNING "
+                        + PAYMENT_COLUMNS)
+                .param(status).param(utc(refundedAt)).param(id).param(tenantId).query(PAYMENT).single();
+    }
+
     /** Borra los datos del adulto y el enlace (el pedido queda como registro comercial anonimo). */
     int anonymize(UUID tenantId, UUID id, Instant now) {
         return jdbc.sql("UPDATE customer_order SET buyer_name = NULL, buyer_email = NULL, buyer_phone = NULL, "
@@ -161,7 +215,8 @@ class OrderRepository {
     // ---------------------------------------------------------------- mantenimiento (sin datos personales)
 
     List<Due> dueForExpiry(Instant now, int limit) {
-        return jdbc.sql("SELECT id, tenant_id FROM customer_order WHERE status = 'REQUESTED' AND expires_at <= ? "
+        return jdbc.sql("SELECT id, tenant_id FROM customer_order WHERE status IN ('REQUESTED', 'AWAITING_DEPOSIT', "
+                        + "'AWAITING_ONLINE_PAYMENT') AND expires_at <= ? "
                         + "ORDER BY expires_at LIMIT ?")
                 .param(utc(now)).param(limit)
                 .query((rs, n) -> new Due(rs.getObject("id", UUID.class), rs.getObject("tenant_id", UUID.class))).list();
