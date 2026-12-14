@@ -3,7 +3,9 @@ package com.kitlisto.tenancy.internal;
 import com.kitlisto.tenancy.ActiveMembership;
 import com.kitlisto.tenancy.MembershipDirectory;
 import com.kitlisto.tenancy.RlsSession;
+import com.kitlisto.tenancy.TenantKind;
 import com.kitlisto.tenancy.TenantRole;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,11 +17,18 @@ import java.util.UUID;
 class JdbcMembershipDirectory implements MembershipDirectory {
 
     private static final String SELECT = """
-            SELECT m.id AS membership_id, m.user_id, m.tenant_id, m.role, t.name AS tenant_name, t.slug AS tenant_slug
+            SELECT m.id AS membership_id, m.user_id, m.tenant_id, m.role, t.name AS tenant_name, t.slug AS tenant_slug,
+                   t.kind AS tenant_kind, t.status AS tenant_status
               FROM tenant_membership m
               JOIN tenant t ON t.id = m.tenant_id
              WHERE m.user_id = ? AND t.status <> 'SUSPENDED'
             """;
+
+    private static final RowMapper<ActiveMembership> MAPPER = (rs, n) -> new ActiveMembership(
+            rs.getObject("membership_id", UUID.class), rs.getObject("user_id", UUID.class),
+            rs.getObject("tenant_id", UUID.class), rs.getString("tenant_name"), rs.getString("tenant_slug"),
+            TenantRole.valueOf(rs.getString("role")), TenantKind.valueOf(rs.getString("tenant_kind")),
+            rs.getString("tenant_status"));
 
     private final JdbcClient jdbc;
     private final RlsSession rls;
@@ -35,10 +44,7 @@ class JdbcMembershipDirectory implements MembershipDirectory {
         rls.bindUser(userId);
         return jdbc.sql(SELECT + " ORDER BY m.created_at, m.id LIMIT 1")
                 .param(userId)
-                .query((rs, n) -> new ActiveMembership(
-                        rs.getObject("membership_id", UUID.class), rs.getObject("user_id", UUID.class),
-                        rs.getObject("tenant_id", UUID.class), rs.getString("tenant_name"),
-                        rs.getString("tenant_slug"), TenantRole.valueOf(rs.getString("role"))))
+                .query(MAPPER)
                 .optional();
     }
 
@@ -48,10 +54,7 @@ class JdbcMembershipDirectory implements MembershipDirectory {
         rls.bindUser(userId);
         return jdbc.sql(SELECT + " AND m.id = ? AND m.tenant_id = ?")
                 .param(userId).param(membershipId).param(tenantId)
-                .query((rs, n) -> new ActiveMembership(
-                        rs.getObject("membership_id", UUID.class), rs.getObject("user_id", UUID.class),
-                        rs.getObject("tenant_id", UUID.class), rs.getString("tenant_name"),
-                        rs.getString("tenant_slug"), TenantRole.valueOf(rs.getString("role"))))
+                .query(MAPPER)
                 .optional();
     }
 }

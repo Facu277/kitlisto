@@ -17,11 +17,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Crea 2 librerias ficticias con un OWNER y un STAFF cada una y algunos productos, todo con
+ * Crea 2 librerias ficticias con un OWNER y un STAFF cada una y algunos productos, y 2 instituciones ficticias
+ * (una VERIFIED con listas publicadas y en borrador, otra PENDING) con su INSTITUTION_ADMIN, todo con
  * {@code data_origin='synthetic'} y emails {@code @example.test}.
  *
  * <p>Solo corre en los perfiles local y demo (nunca si `test` esta activo, aunque se combine) y SOLO si existe {@code KITLISTO_SEED_PASSWORD} (minimo 12 caracteres).
@@ -55,6 +58,46 @@ class SyntheticDataRunner implements ApplicationRunner {
                     List.of(new SeedProduct("SUR-CUA-001", "Cuaderno universitario 100 hojas", "Producto ficticio", "3100.00"),
                             new SeedProduct("SUR-GEO-002", "Set de geometría", "Producto ficticio", "2750.00"),
                             new SeedProduct("SUR-CAR-003", "Carpeta N°3 con anillos", "Producto ficticio", "4300.00"))));
+
+    record SeedGrade(String level, String name, int sortOrder) {
+    }
+
+    record SeedItem(String category, String description, int quantity, boolean mandatory) {
+    }
+
+    record SeedList(int year, String gradeName, String division, boolean publish, List<SeedItem> items) {
+    }
+
+    record SeedInstitution(String name, String slug, String status, String adminEmail, String adminName,
+                           List<Integer> years, List<SeedGrade> grades, List<SeedList> lists) {
+    }
+
+    private static final List<SeedItem> SALA_ITEMS = List.of(
+            new SeedItem("ARTE", "Témperas x6 colores", 1, true),
+            new SeedItem("PAPELERIA", "Block de hojas de colores N°5", 2, true),
+            new SeedItem("ARTE", "Plastilina x10 barras", 1, false));
+    private static final List<SeedItem> PRIMERO_ITEMS = List.of(
+            new SeedItem("CUADERNOS", "Cuaderno tapa dura 48 hojas rayado", 2, true),
+            new SeedItem("ESCRITURA", "Lápiz negro HB", 3, true),
+            new SeedItem("ESCRITURA", "Goma de borrar blanca", 1, true),
+            new SeedItem("GEOMETRIA", "Regla de 20 cm", 1, false));
+
+    /** Una institucion VERIFIED (puede publicar) y otra PENDING (para probar el rechazo de publicacion). */
+    static final List<SeedInstitution> INSTITUTIONS = List.of(
+            new SeedInstitution("Escuela Ejemplo Norte (ficticia)", "escuela-ejemplo-norte", "VERIFIED",
+                    "admin.escuela.norte@example.test", "Administración Escuela Norte (ficticia)",
+                    List.of(2026, 2027),
+                    List.of(new SeedGrade("INICIAL", "Sala de 3", 3), new SeedGrade("INICIAL", "Sala de 4", 4),
+                            new SeedGrade("INICIAL", "Sala de 5", 5), new SeedGrade("PRIMARIO", "1.er grado", 1),
+                            new SeedGrade("PRIMARIO", "2.º grado", 2)),
+                    List.of(new SeedList(2027, "Sala de 4", null, true, SALA_ITEMS),
+                            new SeedList(2027, "1.er grado", "A", true, PRIMERO_ITEMS),
+                            new SeedList(2027, "1.er grado", "B", false, PRIMERO_ITEMS))),
+            new SeedInstitution("Jardín Ejemplo Sur (ficticio)", "jardin-ejemplo-sur", "PENDING",
+                    "admin.jardin.sur@example.test", "Administración Jardín Sur (ficticio)",
+                    List.of(2027),
+                    List.of(new SeedGrade("INICIAL", "Sala de 5", 5)),
+                    List.of(new SeedList(2027, "Sala de 5", null, false, SALA_ITEMS))));
 
     private final JdbcClient jdbc;
     private final RlsSession rls;
@@ -95,6 +138,68 @@ class SyntheticDataRunner implements ApplicationRunner {
             }
             tx.executeWithoutResult(status -> create(bookstore));
             log.info("Libreria sintetica '{}' creada", bookstore.slug());
+        }
+        for (SeedInstitution institution : INSTITUTIONS) {
+            if (emailExists(institution.adminEmail())) {
+                log.info("Institucion sintetica '{}' ya existe: se omite", institution.slug());
+                continue;
+            }
+            tx.executeWithoutResult(status -> create(institution));
+            log.info("Institucion sintetica '{}' creada", institution.slug());
+        }
+    }
+
+    private void create(SeedInstitution institution) {
+        UUID tenantId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        rls.bindTenant(tenantId, adminId);
+
+        insertUser(adminId, institution.adminEmail(), institution.adminName());
+        jdbc.sql("INSERT INTO tenant (id, name, slug, kind, status, data_origin) VALUES (?, ?, ?, 'INSTITUTION', ?, ?)")
+                .param(tenantId).param(institution.name()).param(institution.slug()).param(institution.status())
+                .param(DataOrigin.SYNTHETIC).update();
+        jdbc.sql("INSERT INTO tenant_membership (id, tenant_id, tenant_kind, user_id, role, data_origin) "
+                        + "VALUES (?, ?, 'INSTITUTION', ?, 'INSTITUTION_ADMIN', ?)")
+                .param(UUID.randomUUID()).param(tenantId).param(adminId).param(DataOrigin.SYNTHETIC).update();
+
+        Map<Integer, UUID> years = new HashMap<>();
+        for (int year : institution.years()) {
+            UUID id = UUID.randomUUID();
+            jdbc.sql("INSERT INTO academic_year (id, tenant_id, year, data_origin) VALUES (?, ?, ?, ?)")
+                    .param(id).param(tenantId).param(year).param(DataOrigin.SYNTHETIC).update();
+            years.put(year, id);
+        }
+        Map<String, UUID> grades = new HashMap<>();
+        for (SeedGrade grade : institution.grades()) {
+            UUID id = UUID.randomUUID();
+            jdbc.sql("INSERT INTO grade (id, tenant_id, level, name, sort_order, data_origin) VALUES (?, ?, ?, ?, ?, ?)")
+                    .param(id).param(tenantId).param(grade.level()).param(grade.name()).param(grade.sortOrder())
+                    .param(DataOrigin.SYNTHETIC).update();
+            grades.put(grade.name(), id);
+        }
+        for (SeedList list : institution.lists()) {
+            UUID listId = UUID.randomUUID();
+            UUID versionId = UUID.randomUUID();
+            jdbc.sql("INSERT INTO school_list (id, tenant_id, academic_year_id, grade_id, division, status, data_origin) "
+                            + "VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?)")
+                    .param(listId).param(tenantId).param(years.get(list.year())).param(grades.get(list.gradeName()))
+                    .param(list.division()).param(DataOrigin.SYNTHETIC).update();
+            jdbc.sql("INSERT INTO school_list_version (id, tenant_id, list_id, version_number, status, data_origin) "
+                            + "VALUES (?, ?, ?, 1, 'DRAFT', ?)")
+                    .param(versionId).param(tenantId).param(listId).param(DataOrigin.SYNTHETIC).update();
+            int position = 1;
+            for (SeedItem item : list.items()) {
+                jdbc.sql("INSERT INTO school_list_item (id, tenant_id, version_id, position, category, description, "
+                                + "quantity, mandatory, data_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                        .param(UUID.randomUUID()).param(tenantId).param(versionId).param(position++)
+                        .param(item.category()).param(item.description()).param(item.quantity())
+                        .param(item.mandatory()).param(DataOrigin.SYNTHETIC).update();
+            }
+            if (list.publish()) {
+                jdbc.sql("UPDATE school_list_version SET status = 'PUBLISHED', published_at = now(), published_by = ? "
+                                + "WHERE id = ? AND tenant_id = ?")
+                        .param(adminId).param(versionId).param(tenantId).update();
+            }
         }
     }
 

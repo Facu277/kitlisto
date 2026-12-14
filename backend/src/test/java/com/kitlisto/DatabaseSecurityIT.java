@@ -324,15 +324,21 @@ class DatabaseSecurityIT extends AbstractApiIT {
      */
     @Test
     void grantsOfTheRuntimeRoleAreMinimalAndExactForKnownTables() {
-        Map<String, Set<String>> expected = Map.of(
-                "app_user", Set.of("SELECT", "INSERT"), // UPDATE solo por columna (password_hash)
-                "tenant", Set.of("SELECT", "INSERT", "UPDATE"),
-                "tenant_membership", Set.of("SELECT", "INSERT", "UPDATE", "DELETE"),
-                "spring_session", Set.of("SELECT", "INSERT", "UPDATE", "DELETE"),
-                "spring_session_attributes", Set.of("SELECT", "INSERT", "UPDATE", "DELETE"),
-                "audit_log", Set.of("SELECT", "INSERT"),
-                "product", Set.of("SELECT", "INSERT", "UPDATE"),
-                "flyway_schema_history", Set.of());
+        Map<String, Set<String>> expected = Map.ofEntries(
+                Map.entry("app_user", Set.of("SELECT", "INSERT")), // UPDATE solo por columna (password_hash)
+                Map.entry("tenant", Set.of("SELECT", "INSERT", "UPDATE")),
+                Map.entry("tenant_membership", Set.of("SELECT", "INSERT", "UPDATE", "DELETE")),
+                Map.entry("spring_session", Set.of("SELECT", "INSERT", "UPDATE", "DELETE")),
+                Map.entry("spring_session_attributes", Set.of("SELECT", "INSERT", "UPDATE", "DELETE")),
+                Map.entry("audit_log", Set.of("SELECT", "INSERT")),
+                Map.entry("product", Set.of("SELECT", "INSERT", "UPDATE")),
+                Map.entry("academic_year", Set.of("SELECT", "INSERT", "UPDATE")),
+                Map.entry("grade", Set.of("SELECT", "INSERT", "UPDATE")),
+                Map.entry("school_list", Set.of("SELECT", "INSERT", "UPDATE")),
+                Map.entry("school_list_version", Set.of("SELECT", "INSERT", "UPDATE")),
+                // DELETE solo para reemplazar items de un borrador (el trigger bloquea versiones no borrador).
+                Map.entry("school_list_item", Set.of("SELECT", "INSERT", "DELETE")),
+                Map.entry("flyway_schema_history", Set.of()));
         List<String> privileges = List.of("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER");
         List<String> tables = admin.queryForList("SELECT tablename FROM pg_tables WHERE schemaname = 'public'", String.class);
         assertThat(tables).containsAll(expected.keySet());
@@ -504,7 +510,7 @@ class DatabaseSecurityIT extends AbstractApiIT {
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
                    AND has_function_privilege('kitlisto_app', p.oid, 'EXECUTE')
                  ORDER BY p.proname""", String.class))
-                .containsExactly("app_current_tenant_id", "app_current_user_id");
+                .containsExactly("app_current_tenant_id", "app_current_user_id", "app_is_readable_institution");
         assertThat(admin.queryForList("""
                 SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')

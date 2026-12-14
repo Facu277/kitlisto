@@ -19,16 +19,17 @@ import java.util.Set;
 
 /**
  * El tenant sale solo de la sesion. Cualquier intento de fijarlo desde el cliente se rechaza con 400 en TODAS las
- * rutas: cabeceras (X-Tenant-Id, X-Bookstore-Id, X-Owner-Id y variantes), parametros de query o de formulario
- * (tenantId, tenant_id, tenant-id, tenant.id, ownerId, bookstoreId... sin distinguir mayusculas). En el cuerpo JSON lo
+ * rutas: cabeceras (X-Tenant-Id, X-Bookstore-Id, X-Owner-Id, X-Institution-Id y variantes), parametros de query o de
+ * formulario (tenantId, tenant_id, tenant-id, tenant.id, ownerId, bookstoreId, institutionId... sin distinguir
+ * mayusculas). En el cuerpo JSON lo
  * cubre fail-on-unknown-properties=true (los DTO no tienen esos campos).
  */
 final class ForbiddenTenantParametersFilter extends OncePerRequestFilter {
 
     /** Nombres normalizados (minusculas sin '.', '-', '_' ni espacios). */
-    static final Set<String> FORBIDDEN_NAMES = Set.of("tenantid", "ownerid", "bookstoreid");
-    static final Set<String> FORBIDDEN_HEADERS = Set.of("tenantid", "ownerid", "bookstoreid",
-            "xtenantid", "xownerid", "xbookstoreid");
+    static final Set<String> FORBIDDEN_NAMES = Set.of("tenantid", "ownerid", "bookstoreid", "institutionid");
+    static final Set<String> FORBIDDEN_HEADERS = Set.of("tenantid", "ownerid", "bookstoreid", "institutionid",
+            "xtenantid", "xownerid", "xbookstoreid", "xinstitutionid");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

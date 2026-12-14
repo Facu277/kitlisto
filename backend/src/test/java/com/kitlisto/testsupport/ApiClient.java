@@ -77,6 +77,10 @@ public final class ApiClient {
         return send("POST", path, json, true, headers);
     }
 
+    public Response putJson(String path, String json, String... headers) {
+        return send("PUT", path, json, true, headers);
+    }
+
     public Response patchJson(String path, String json, String... headers) {
         return send("PATCH", path, json, true, headers);
     }

@@ -87,6 +87,25 @@ class SyntheticDataRunnerIT {
             assertThat(staff.login("staff.sur@example.test", SEED_PASSWORD).status()).isEqualTo(200);
             assertThat(staff.postJson("/api/v1/bookstore/catalog/products",
                     "{\"sku\":\"X-1\",\"name\":\"X\",\"price\":1}").status()).isEqualTo(403);
+
+            // Instituciones: una VERIFIED con 2 listas publicadas y 1 borrador, otra PENDING solo con borrador.
+            assertThat(admin.queryForList("SELECT slug || ':' || kind || ':' || status FROM tenant WHERE slug IN "
+                    + "('escuela-ejemplo-norte','jardin-ejemplo-sur') ORDER BY slug", String.class))
+                    .containsExactly("escuela-ejemplo-norte:INSTITUTION:VERIFIED", "jardin-ejemplo-sur:INSTITUTION:PENDING");
+            assertThat(admin.queryForObject("""
+                    SELECT count(*) FROM (
+                      SELECT data_origin FROM academic_year UNION ALL SELECT data_origin FROM grade
+                      UNION ALL SELECT data_origin FROM school_list UNION ALL SELECT data_origin FROM school_list_version
+                      UNION ALL SELECT data_origin FROM school_list_item
+                    ) x WHERE data_origin <> 'synthetic'""", Integer.class)).isZero();
+            ApiClient school = new ApiClient(port);
+            assertThat(school.login("admin.escuela.norte@example.test", SEED_PASSWORD).json().get("role").asString())
+                    .isEqualTo("INSTITUTION_ADMIN");
+            assertThat(school.get("/api/v1/institutions/me/lists").json().get("totalElements").asInt()).isEqualTo(3);
+            assertThat(staff.get("/api/v1/bookstore/school-lists?institution=escuela-ejemplo-norte").json()
+                    .get("totalElements").asInt()).isEqualTo(2);
+            assertThat(staff.get("/api/v1/bookstore/school-lists?institution=jardin-ejemplo-sur").json()
+                    .get("totalElements").asInt()).isZero();
         }
 
         // 5) Segunda ejecucion: idempotente (no duplica ni falla).
@@ -99,6 +118,8 @@ class SyntheticDataRunnerIT {
         assertThat(admin.queryForObject("""
                 SELECT count(*) FROM product p JOIN tenant t ON t.id = p.tenant_id WHERE t.slug LIKE 'libreria-ejemplo-%'""",
                 Integer.class)).isEqualTo(6);
+        assertThat(admin.queryForObject("SELECT count(*) FROM school_list l JOIN tenant t ON t.id = l.tenant_id "
+                + "WHERE t.slug IN ('escuela-ejemplo-norte','jardin-ejemplo-sur')", Integer.class)).isEqualTo(4);
 
         // La contrasena nunca aparece en los logs.
         assertThat(output.getAll()).doesNotContain(SEED_PASSWORD);

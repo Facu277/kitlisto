@@ -27,9 +27,10 @@ class ModularityTests {
     }
 
     @Test
-    void allSevenModulesExist() {
+    void allNineModulesExist() {
         Set<String> names = modules.stream().map(m -> m.getIdentifier().toString()).collect(Collectors.toSet());
-        assertThat(names).containsExactlyInAnyOrder("providers", "shared", "tenancy", "audit", "identity", "catalog", "demo");
+        assertThat(names).containsExactlyInAnyOrder("providers", "shared", "tenancy", "audit", "identity", "catalog",
+                "academics", "schoollists", "demo");
     }
 
     @Test
@@ -39,6 +40,8 @@ class ModularityTests {
         assertThat(dependenciesOf("audit")).isSubsetOf("tenancy", "shared");
         assertThat(dependenciesOf("identity")).isSubsetOf("tenancy", "audit", "shared");
         assertThat(dependenciesOf("catalog")).isSubsetOf("tenancy", "audit", "shared");
+        assertThat(dependenciesOf("academics")).isSubsetOf("tenancy", "audit", "shared");
+        assertThat(dependenciesOf("schoollists")).isSubsetOf("tenancy", "audit", "shared", "academics");
         assertThat(dependenciesOf("demo")).isSubsetOf("tenancy", "shared");
         assertThat(dependenciesOf("providers")).isEmpty();
     }

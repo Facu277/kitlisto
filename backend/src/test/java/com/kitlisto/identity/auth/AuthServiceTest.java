@@ -9,6 +9,7 @@ import com.kitlisto.identity.user.AppUser;
 import com.kitlisto.identity.user.UserRepository;
 import com.kitlisto.tenancy.ActiveMembership;
 import com.kitlisto.tenancy.MembershipDirectory;
+import com.kitlisto.tenancy.TenantKind;
 import com.kitlisto.tenancy.TenantRole;
 import com.kitlisto.testsupport.MutableClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +70,8 @@ class AuthServiceTest {
     private final UUID tenantId = UUID.randomUUID();
     private final UUID membershipId = UUID.randomUUID();
     private final ActiveMembership membership =
-            new ActiveMembership(membershipId, userId, tenantId, "Libreria Test", "libreria-test", TenantRole.BOOKSTORE_OWNER);
+            new ActiveMembership(membershipId, userId, tenantId, "Libreria Test", "libreria-test", TenantRole.BOOKSTORE_OWNER,
+                    TenantKind.BOOKSTORE, "VERIFIED");
 
     @BeforeEach
     void setUp() {

@@ -160,7 +160,8 @@ public class AuthService {
 
     private static MeResponse toMe(AppUser user, ActiveMembership m) {
         return new MeResponse(user.id(), user.email(), user.displayName(), m.membershipId(), m.role().name(),
-                new MeResponse.Tenant(m.tenantId(), m.tenantName(), m.tenantSlug()));
+                new MeResponse.Tenant(m.tenantId(), m.tenantName(), m.tenantSlug(), m.tenantKind().name(),
+                        m.tenantStatus()));
     }
 
     /**

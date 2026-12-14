@@ -1,5 +1,5 @@
 /**
- * Tenancy: libreria = tenant, membresia usuario-libreria, contexto de tenant por solicitud y puente hacia RLS de
+ * Tenancy: tenant = libreria o institucion ({@link TenantKind}), membresia usuario-tenant, contexto de tenant por solicitud y puente hacia RLS de
  * PostgreSQL. La API es el paquete base; {@code tenancy.internal} es interno. No depende de otros modulos.
  *
  * <p>Puente RLS (decision de diseno): los casos de uso de tenant se anotan con {@link TenantTransactional}

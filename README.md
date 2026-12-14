@@ -20,6 +20,8 @@ cd backend && ./mvnw verify
 # 3. Levantar el backend en perfil local (escucha solo en 127.0.0.1:8090; cambiar con KITLISTO_API_PORT)
 #    Con KITLISTO_SEED_PASSWORD (>= 12 caracteres, elegida por vos, nunca versionada) se crean usuarios sintéticos:
 #    owner.norte@example.test, staff.norte@example.test, owner.sur@example.test, staff.sur@example.test
+#    e instituciones ficticias: admin.escuela.norte@example.test (VERIFIED, con listas publicadas)
+#    y admin.jardin.sur@example.test (PENDING: no puede publicar)
 KITLISTO_SEED_PASSWORD='<tu-contraseña-local>' ./mvnw spring-boot:run   # perfil local por defecto
 curl http://127.0.0.1:8090/actuator/health
 ```

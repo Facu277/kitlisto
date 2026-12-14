@@ -39,6 +39,7 @@ import java.util.List;
  *       en /api/v1/** (mas {@code @PreAuthorize} en cada metodo) y {@code anyRequest().denyAll()}.</li>
  *   <li>Escrituras del catalogo solo para BOOKSTORE_OWNER ya a nivel de URL (403 antes de validar el cuerpo
  *       o buscar el recurso); {@code @PreAuthorize} lo repite como defensa en profundidad.</li>
+ *   <li>{@code /api/v1/bookstore/**} solo roles de libreria; {@code /api/v1/institutions/**} solo INSTITUTION_ADMIN.</li>
  *   <li>CSRF con {@code csrf.spa()} (cookie XSRF-TOKEN legible, cabecera X-XSRF-TOKEN, BREACH) sin exenciones.</li>
  *   <li>Sin formLogin/httpBasic/logout/cors/requestCache de Spring: el login JSON y el logout son propios.</li>
  * </ul>
@@ -173,6 +174,9 @@ class SecurityConfiguration {
                     auth.requestMatchers(HttpMethod.PATCH, "/api/v1/bookstore/catalog/**").hasRole("BOOKSTORE_OWNER");
                     auth.requestMatchers(HttpMethod.PUT, "/api/v1/bookstore/catalog/**").hasRole("BOOKSTORE_OWNER");
                     auth.requestMatchers(HttpMethod.DELETE, "/api/v1/bookstore/catalog/**").hasRole("BOOKSTORE_OWNER");
+                    // Cada area solo para su tipo de tenant (ademas de @PreAuthorize en cada metodo).
+                    auth.requestMatchers("/api/v1/bookstore/**").hasAnyRole("BOOKSTORE_OWNER", "BOOKSTORE_STAFF");
+                    auth.requestMatchers("/api/v1/institutions/**").hasRole("INSTITUTION_ADMIN");
                     auth.requestMatchers("/api/v1/**").authenticated();
                     auth.anyRequest().denyAll();
                 })

@@ -52,6 +52,54 @@ public final class TestData {
                 + "VALUES (?, ?, ?, ?, 'synthetic')", UUID.randomUUID(), tenantId, userId, role);
     }
 
+    public record Institution(UUID tenantId, String slug, User admin) {
+    }
+
+    /** Institucion ficticia con un INSTITUTION_ADMIN. {@code status}: PENDING, VERIFIED o SUSPENDED. */
+    public Institution createInstitution(String status) {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        UUID tenantId = UUID.randomUUID();
+        String slug = "escuela-test-" + suffix;
+        admin.update("INSERT INTO tenant (id, name, slug, kind, status, data_origin) "
+                + "VALUES (?, ?, ?, 'INSTITUTION', ?, 'synthetic')", tenantId, "Escuela Test " + suffix, slug, status);
+        User institutionAdmin = createUser("admin-" + suffix + "@example.test", "ACTIVE");
+        admin.update("INSERT INTO tenant_membership (id, tenant_id, tenant_kind, user_id, role, data_origin) "
+                + "VALUES (?, ?, 'INSTITUTION', ?, 'INSTITUTION_ADMIN', 'synthetic')", UUID.randomUUID(), tenantId,
+                institutionAdmin.id());
+        return new Institution(tenantId, slug, institutionAdmin);
+    }
+
+    public UUID createAcademicYear(UUID tenantId, int year) {
+        UUID id = UUID.randomUUID();
+        admin.update("INSERT INTO academic_year (id, tenant_id, year, data_origin) VALUES (?, ?, ?, 'synthetic')",
+                id, tenantId, year);
+        return id;
+    }
+
+    public UUID createGrade(UUID tenantId, String level, String name) {
+        UUID id = UUID.randomUUID();
+        admin.update("INSERT INTO grade (id, tenant_id, level, name, data_origin) VALUES (?, ?, ?, ?, 'synthetic')",
+                id, tenantId, level, name);
+        return id;
+    }
+
+    /** Lista con una version 1 y un item; {@code publish} la deja PUBLISHED. Devuelve {listId, versionId}. */
+    public UUID[] createList(UUID tenantId, UUID yearId, UUID gradeId, String division, boolean publish) {
+        UUID listId = UUID.randomUUID();
+        UUID versionId = UUID.randomUUID();
+        admin.update("INSERT INTO school_list (id, tenant_id, academic_year_id, grade_id, division, data_origin) "
+                + "VALUES (?, ?, ?, ?, ?, 'synthetic')", listId, tenantId, yearId, gradeId, division);
+        admin.update("INSERT INTO school_list_version (id, tenant_id, list_id, version_number, data_origin) "
+                + "VALUES (?, ?, ?, 1, 'synthetic')", versionId, tenantId, listId);
+        admin.update("INSERT INTO school_list_item (tenant_id, version_id, position, category, description, quantity, "
+                + "mandatory, data_origin) VALUES (?, ?, 1, 'CUADERNOS', 'Cuaderno ficticio', 2, true, 'synthetic')",
+                tenantId, versionId);
+        if (publish) {
+            admin.update("UPDATE school_list_version SET status = 'PUBLISHED', published_at = now() WHERE id = ?", versionId);
+        }
+        return new UUID[] {listId, versionId};
+    }
+
     public UUID createProduct(UUID tenantId, String sku, String name) {
         UUID id = UUID.randomUUID();
         admin.update("INSERT INTO product (id, tenant_id, sku, name, price, data_origin) "

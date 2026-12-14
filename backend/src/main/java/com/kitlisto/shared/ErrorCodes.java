@@ -8,6 +8,16 @@ public final class ErrorCodes {
     public static final String NOT_FOUND = "NOT_FOUND";
     public static final String SKU_DUPLICATE = "SKU_DUPLICATE";
     public static final String PRODUCT_ARCHIVED = "PRODUCT_ARCHIVED";
+    public static final String ACADEMIC_YEAR_DUPLICATE = "ACADEMIC_YEAR_DUPLICATE";
+    public static final String GRADE_DUPLICATE = "GRADE_DUPLICATE";
+    public static final String LIST_DUPLICATE = "LIST_DUPLICATE";
+    public static final String LIST_NOT_ACTIVE = "LIST_NOT_ACTIVE";
+    public static final String DRAFT_NOT_FOUND = "DRAFT_NOT_FOUND";
+    public static final String DRAFT_EXISTS = "DRAFT_EXISTS";
+    public static final String DRAFT_EMPTY = "DRAFT_EMPTY";
+    public static final String NOTHING_PUBLISHED = "NOTHING_PUBLISHED";
+    public static final String REVISION_CONFLICT = "REVISION_CONFLICT";
+    public static final String INSTITUTION_NOT_VERIFIED = "INSTITUTION_NOT_VERIFIED";
     public static final String AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS";
     public static final String AUTH_RATE_LIMITED = "AUTH_RATE_LIMITED";
     public static final String CSRF_INVALID = "CSRF_INVALID";
