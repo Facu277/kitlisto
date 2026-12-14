@@ -332,6 +332,7 @@ class DatabaseSecurityIT extends AbstractApiIT {
                 Map.entry("spring_session_attributes", Set.of("SELECT", "INSERT", "UPDATE", "DELETE")),
                 Map.entry("audit_log", Set.of("SELECT", "INSERT")),
                 Map.entry("product", Set.of("SELECT", "INSERT", "UPDATE")),
+                Map.entry("store", Set.of("SELECT", "INSERT", "UPDATE")),
                 Map.entry("academic_year", Set.of("SELECT", "INSERT", "UPDATE")),
                 Map.entry("grade", Set.of("SELECT", "INSERT", "UPDATE")),
                 Map.entry("school_list", Set.of("SELECT", "INSERT", "UPDATE")),

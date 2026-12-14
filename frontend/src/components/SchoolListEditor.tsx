@@ -407,7 +407,7 @@ function ItemEditor({
             Obligatorio
           </label>
           <button type="button" onClick={() => onMove(-1)} disabled={disabled || index === 0} className="px-1 py-1.5 disabled:opacity-40">
-            ↑<span className="sr-only"> Subir artículo {n}</span>
+            ↑ <span className="sr-only">Subir artículo {n}</span>
           </button>
           <button
             type="button"
@@ -415,10 +415,10 @@ function ItemEditor({
             disabled={disabled || index === total - 1}
             className="px-1 py-1.5 disabled:opacity-40"
           >
-            ↓<span className="sr-only"> Bajar artículo {n}</span>
+            ↓ <span className="sr-only">Bajar artículo {n}</span>
           </button>
           <button type="button" onClick={onRemove} disabled={disabled} className="py-1.5 text-red-700 hover:underline">
-            Quitar<span className="sr-only"> artículo {n}</span>
+            Quitar <span className="sr-only">artículo {n}</span>
           </button>
         </div>
       </div>

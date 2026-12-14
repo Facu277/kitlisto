@@ -8,6 +8,7 @@ import com.kitlisto.schoollists.SchoolListModels.PublishedListSummary;
 import com.kitlisto.schoollists.SchoolListModels.SchoolListSummary;
 import com.kitlisto.schoollists.SchoolListModels.VersionInfo;
 import com.kitlisto.shared.DataOrigin;
+import com.kitlisto.shared.SupplyCategory;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -55,7 +56,7 @@ class SchoolListRepository {
             instant(rs, "updated_at"));
 
     private static final RowMapper<ListItem> ITEM = (rs, n) -> new ListItem(
-            rs.getInt("position"), ItemCategory.valueOf(rs.getString("category")), rs.getString("description"),
+            rs.getInt("position"), SupplyCategory.valueOf(rs.getString("category")), rs.getString("description"),
             rs.getInt("quantity"), rs.getBoolean("mandatory"), rs.getString("notes"));
 
     private static final RowMapper<VersionInfo> VERSION_INFO = (rs, n) -> new VersionInfo(

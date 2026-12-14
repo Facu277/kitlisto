@@ -29,6 +29,7 @@ export function navLinks(me: Me): { href: string; label: string }[] {
   return [
     { href: "/", label: "Inicio" },
     { href: "/catalog", label: "Catálogo" },
+    { href: "/stores", label: "Sucursales" },
     { href: "/school-lists", label: "Listas escolares" },
   ];
 }

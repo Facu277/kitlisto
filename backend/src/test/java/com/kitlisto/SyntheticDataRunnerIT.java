@@ -87,6 +87,9 @@ class SyntheticDataRunnerIT {
             assertThat(staff.login("staff.sur@example.test", SEED_PASSWORD).status()).isEqualTo(200);
             assertThat(staff.postJson("/api/v1/bookstore/catalog/products",
                     "{\"sku\":\"X-1\",\"name\":\"X\",\"price\":1}").status()).isEqualTo(403);
+            assertThat(staff.get("/api/v1/bookstore/stores").json()).as("sucursales de Sur").hasSize(1);
+            assertThat(owner.get("/api/v1/bookstore/catalog/products?category=CUADERNOS").json()
+                    .get("totalElements").asInt()).isEqualTo(1);
 
             // Instituciones: una VERIFIED con 2 listas publicadas y 1 borrador, otra PENDING solo con borrador.
             assertThat(admin.queryForList("SELECT slug || ':' || kind || ':' || status FROM tenant WHERE slug IN "
@@ -108,13 +111,18 @@ class SyntheticDataRunnerIT {
                     .get("totalElements").asInt()).isZero();
         }
 
-        // 5) Segunda ejecucion: idempotente (no duplica ni falla).
+        // 5) Segunda ejecucion: idempotente (no duplica ni falla) y rellena sucursales de librerias sembradas antes de V6.
+        assertThat(admin.queryForObject("SELECT count(*) FROM store s JOIN tenant t ON t.id = s.tenant_id "
+                + "WHERE t.slug LIKE 'libreria-ejemplo-%' AND s.data_origin = 'synthetic'", Integer.class)).isEqualTo(3);
+        admin.update("DELETE FROM store WHERE tenant_id = (SELECT id FROM tenant WHERE slug = 'libreria-ejemplo-norte')");
         long usersBefore = admin.queryForObject("SELECT count(*) FROM app_user", Long.class);
         try (ConfigurableApplicationContext context = start("local", "--kitlisto.seed.password=" + SEED_PASSWORD)) {
             assertThat(context.isRunning()).isTrue();
         }
         assertThat(seededTenants()).isEqualTo(2);
         assertThat(admin.queryForObject("SELECT count(*) FROM app_user", Long.class)).isEqualTo(usersBefore);
+        assertThat(admin.queryForObject("SELECT count(*) FROM store s JOIN tenant t ON t.id = s.tenant_id "
+                + "WHERE t.slug LIKE 'libreria-ejemplo-%'", Integer.class)).as("relleno sin duplicar").isEqualTo(3);
         assertThat(admin.queryForObject("""
                 SELECT count(*) FROM product p JOIN tenant t ON t.id = p.tenant_id WHERE t.slug LIKE 'libreria-ejemplo-%'""",
                 Integer.class)).isEqualTo(6);

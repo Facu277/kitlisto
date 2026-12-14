@@ -48,6 +48,7 @@ class SyntheticDataSeedBoundariesIT {
         admin.update("DELETE FROM audit_log WHERE tenant_id IN (" + tenants + ") OR actor_user_id IN (" + users + ")");
         admin.update("DELETE FROM spring_session WHERE principal_name IN (SELECT id::text FROM app_user WHERE email IN " + SEED_EMAILS + ")");
         admin.update("DELETE FROM product WHERE tenant_id IN (" + tenants + ")");
+        admin.update("DELETE FROM store WHERE tenant_id IN (" + tenants + ")");
         admin.update("DELETE FROM tenant_membership WHERE tenant_id IN (" + tenants + ") OR user_id IN (" + users + ")");
         admin.update("DELETE FROM tenant WHERE slug LIKE 'libreria-ejemplo-%'");
         admin.update("DELETE FROM app_user WHERE email IN " + SEED_EMAILS);

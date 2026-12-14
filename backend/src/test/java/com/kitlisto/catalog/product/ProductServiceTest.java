@@ -3,6 +3,7 @@ package com.kitlisto.catalog.product;
 import com.kitlisto.audit.AuditEvent;
 import com.kitlisto.audit.AuditLog;
 import com.kitlisto.shared.ConflictException;
+import com.kitlisto.shared.SupplyCategory;
 import com.kitlisto.shared.ResourceNotFoundException;
 import com.kitlisto.tenancy.TenantContext;
 import com.kitlisto.tenancy.TenantContextHolder;
@@ -48,16 +49,17 @@ class ProductServiceTest {
     }
 
     private Product product(UUID id, String status, String price) {
-        return new Product(id, "SKU-1", "Cuaderno", "desc", new BigDecimal(price), "ARS", status, Instant.now(), Instant.now());
+        return new Product(id, "SKU-1", "Cuaderno", "desc", SupplyCategory.CUADERNOS, "Marca", new BigDecimal(price), "ARS",
+                status, Instant.now(), Instant.now());
     }
 
     @Test
     void createNormalizesPriceToTwoDecimalsUsesTenantFromContextAndAudits() {
         UUID id = UUID.randomUUID();
-        when(repository.insert(eq(tenantId), eq("SKU-1"), eq("Cuaderno"), eq("desc"), eq(new BigDecimal("1500.00"))))
-                .thenReturn(product(id, "ACTIVE", "1500.00"));
+        when(repository.insert(eq(tenantId), eq(new Product.Draft("SKU-1", "Cuaderno", "desc", SupplyCategory.OTROS, null,
+                new BigDecimal("1500.00"))))).thenReturn(product(id, "ACTIVE", "1500.00"));
 
-        Product created = service.create("SKU-1", "Cuaderno", "desc", new BigDecimal("1500"));
+        Product created = service.create(new Product.Draft("SKU-1", " Cuaderno ", "desc", null, "  ", new BigDecimal("1500")));
 
         assertThat(created.currency()).isEqualTo("ARS");
         ArgumentCaptor<AuditEvent> event = ArgumentCaptor.forClass(AuditEvent.class);
@@ -66,14 +68,14 @@ class ProductServiceTest {
         assertThat(event.getValue().tenantId()).isEqualTo(tenantId);
         assertThat(event.getValue().actorUserId()).isEqualTo(userId);
         assertThat(event.getValue().entityId()).isEqualTo(id);
-        assertThat(event.getValue().metadata()).containsOnlyKeys("sku");
+        assertThat(event.getValue().metadata()).containsOnlyKeys("sku", "category");
     }
 
     @Test
     void duplicateSkuBecomesConflictAndIsNotAudited() {
-        when(repository.insert(any(), any(), any(), any(), any())).thenThrow(new DuplicateKeyException("dup"));
+        when(repository.insert(any(), any())).thenThrow(new DuplicateKeyException("dup"));
 
-        assertThatThrownBy(() -> service.create("SKU-1", "Cuaderno", null, BigDecimal.TEN))
+        assertThatThrownBy(() -> service.create(new Product.Draft("SKU-1", "Cuaderno", null, null, null, BigDecimal.TEN)))
                 .isInstanceOf(ConflictException.class);
         verify(audit, never()).record(any());
     }
@@ -82,14 +84,14 @@ class ProductServiceTest {
     void updateAuditsOnlyTheNamesOfChangedFields() {
         UUID id = UUID.randomUUID();
         when(repository.findById(tenantId, id, true)).thenReturn(Optional.of(product(id, "ACTIVE", "100.00")));
-        when(repository.update(eq(tenantId), eq(id), eq("Nuevo"), eq("desc"), eq(new BigDecimal("100.00"))))
-                .thenReturn(product(id, "ACTIVE", "100.00"));
+        when(repository.update(eq(tenantId), eq(id), eq("Nuevo"), eq("desc"), eq(SupplyCategory.ARTE), eq(null),
+                eq(new BigDecimal("100.00")))).thenReturn(product(id, "ACTIVE", "100.00"));
 
-        service.update(id, "Nuevo", null, new BigDecimal("100"));
+        service.update(id, new Product.Changes("Nuevo", null, SupplyCategory.ARTE, "", new BigDecimal("100")));
 
         ArgumentCaptor<AuditEvent> event = ArgumentCaptor.forClass(AuditEvent.class);
         verify(audit).record(event.capture());
-        assertThat(event.getValue().metadata().get("changed_fields")).isEqualTo(List.of("name"));
+        assertThat(event.getValue().metadata().get("changed_fields")).isEqualTo(List.of("name", "category", "brand"));
         assertThat(event.getValue().metadata().toString()).doesNotContain("Nuevo");
     }
 
@@ -98,9 +100,9 @@ class ProductServiceTest {
         UUID id = UUID.randomUUID();
         when(repository.findById(tenantId, id, true)).thenReturn(Optional.of(product(id, "ACTIVE", "100.00")));
 
-        service.update(id, "Cuaderno", "desc", new BigDecimal("100.00"));
+        service.update(id, new Product.Changes("Cuaderno", "desc", SupplyCategory.CUADERNOS, "Marca", new BigDecimal("100.00")));
 
-        verify(repository, never()).update(any(), any(), any(), any(), any());
+        verify(repository, never()).update(any(), any(), any(), any(), any(), any(), any());
         verify(audit, never()).record(any());
     }
 
@@ -109,7 +111,7 @@ class ProductServiceTest {
         UUID id = UUID.randomUUID();
         when(repository.findById(tenantId, id, true)).thenReturn(Optional.of(product(id, "ARCHIVED", "1.00")));
 
-        assertThatThrownBy(() -> service.update(id, "x", null, null)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.update(id, new Product.Changes("x", null, null, null, null))).isInstanceOf(ConflictException.class);
     }
 
     @Test
@@ -118,7 +120,7 @@ class ProductServiceTest {
         when(repository.findById(any(), any(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.get(id)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.update(id, "x", null, null)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.update(id, new Product.Changes("x", null, null, null, null))).isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> service.archive(id)).isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -148,8 +150,8 @@ class ProductServiceTest {
 
     @Test
     void listComputesPagination() {
-        when(repository.count(tenantId, "ACTIVE")).thenReturn(45L);
-        when(repository.list(tenantId, "ACTIVE", 20, 40L)).thenReturn(List.of());
+        when(repository.count(tenantId, Product.Filter.byStatus("ACTIVE"))).thenReturn(45L);
+        when(repository.list(tenantId, Product.Filter.byStatus("ACTIVE"), 20, 40L)).thenReturn(List.of());
 
         com.kitlisto.shared.PageResult<Product> page = service.list("ACTIVE", 2, 20);
 

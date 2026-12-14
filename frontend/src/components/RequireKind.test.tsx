@@ -13,8 +13,8 @@ vi.mock("./SessionGate", async (importOriginal) => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 
 describe("navegación según el tipo de cuenta", () => {
-  it("una librería ve catálogo y listas publicadas; una institución, su estructura y sus listas", () => {
-    expect(navLinks(SYNTHETIC_ME as unknown as Me).map((l) => l.href)).toEqual(["/", "/catalog", "/school-lists"]);
+  it("una librería ve catálogo, sucursales y listas publicadas; una institución, su estructura y sus listas", () => {
+    expect(navLinks(SYNTHETIC_ME as unknown as Me).map((l) => l.href)).toEqual(["/", "/catalog", "/stores", "/school-lists"]);
     expect(navLinks(institutionMe() as Me).map((l) => l.href)).toEqual([
       "/",
       "/institution/structure",

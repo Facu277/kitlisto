@@ -1,6 +1,6 @@
 package com.kitlisto.schoollists.web;
 
-import com.kitlisto.schoollists.ItemCategory;
+import com.kitlisto.shared.SupplyCategory;
 import com.kitlisto.schoollists.SchoolListModels;
 import com.kitlisto.schoollists.SchoolListModels.ListVersion;
 import com.kitlisto.schoollists.SchoolListModels.NewItem;
@@ -60,7 +60,7 @@ public class InstitutionSchoolListController {
     }
 
     public record ItemRequest(
-            @NotNull ItemCategory category,
+            @NotNull SupplyCategory category,
             @NotBlank @Size(max = 300) @SafeText String description,
             @NotNull @Min(1) @Max(999) Integer quantity,
             @NotNull Boolean mandatory,

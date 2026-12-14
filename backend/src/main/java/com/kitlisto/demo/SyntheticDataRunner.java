@@ -38,26 +38,40 @@ class SyntheticDataRunner implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(SyntheticDataRunner.class);
     static final int MIN_PASSWORD_LENGTH = 12;
 
-    record SeedProduct(String sku, String name, String description, String price) {
+    record SeedProduct(String sku, String name, String description, String price, String category, String brand) {
+    }
+
+    record SeedStore(String name, String addressLine, String city, String province, String pickupNotes) {
     }
 
     record SeedBookstore(String name, String slug, String ownerEmail, String ownerName, String staffEmail,
-                         String staffName, List<SeedProduct> products) {
+                         String staffName, List<SeedProduct> products, List<SeedStore> stores) {
     }
 
     static final List<SeedBookstore> BOOKSTORES = List.of(
             new SeedBookstore("Librería Ejemplo Norte", "libreria-ejemplo-norte",
                     "owner.norte@example.test", "Propietario Norte (ficticio)",
                     "staff.norte@example.test", "Empleado Norte (ficticio)",
-                    List.of(new SeedProduct("NOR-CUA-001", "Cuaderno A4 rayado 80 hojas", "Producto ficticio", "2500.00"),
-                            new SeedProduct("NOR-LAP-002", "Caja de lápices de colores x12", "Producto ficticio", "3200.50"),
-                            new SeedProduct("NOR-MOC-003", "Mochila escolar", "Producto ficticio", "18900.00"))),
+                    List.of(new SeedProduct("NOR-CUA-001", "Cuaderno A4 rayado 80 hojas", "Producto ficticio", "2500.00",
+                                    "CUADERNOS", "Marca Ficticia Uno"),
+                            new SeedProduct("NOR-LAP-002", "Caja de lápices de colores x12", "Producto ficticio", "3200.50",
+                                    "ARTE", "Marca Ficticia Dos"),
+                            new SeedProduct("NOR-MOC-003", "Mochila escolar", "Producto ficticio", "18900.00", "OTROS", null)),
+                    List.of(new SeedStore("Sucursal Centro (ficticia)", "Calle Ficticia 123", "Ciudad Ejemplo",
+                                    "JUJUY", "Retiro de lunes a viernes de 9 a 18 (horario ficticio)"),
+                            new SeedStore("Sucursal Barrio Norte (ficticia)", "Avenida Inventada 456", "Ciudad Ejemplo",
+                                    "JUJUY", null))),
             new SeedBookstore("Librería Ejemplo Sur", "libreria-ejemplo-sur",
                     "owner.sur@example.test", "Propietario Sur (ficticio)",
                     "staff.sur@example.test", "Empleado Sur (ficticio)",
-                    List.of(new SeedProduct("SUR-CUA-001", "Cuaderno universitario 100 hojas", "Producto ficticio", "3100.00"),
-                            new SeedProduct("SUR-GEO-002", "Set de geometría", "Producto ficticio", "2750.00"),
-                            new SeedProduct("SUR-CAR-003", "Carpeta N°3 con anillos", "Producto ficticio", "4300.00"))));
+                    List.of(new SeedProduct("SUR-CUA-001", "Cuaderno universitario 100 hojas", "Producto ficticio", "3100.00",
+                                    "CUADERNOS", "Marca Ficticia Uno"),
+                            new SeedProduct("SUR-GEO-002", "Set de geometría", "Producto ficticio", "2750.00",
+                                    "GEOMETRIA", "Marca Ficticia Tres"),
+                            new SeedProduct("SUR-CAR-003", "Carpeta N°3 con anillos", "Producto ficticio", "4300.00",
+                                    "PAPELERIA", null)),
+                    List.of(new SeedStore("Local Principal (ficticio)", "Pasaje Imaginario 789", "Villa Ejemplo",
+                            "SALTA", "Retiro con número de pedido (ficticio)"))));
 
     record SeedGrade(String level, String name, int sortOrder) {
     }
@@ -134,6 +148,7 @@ class SyntheticDataRunner implements ApplicationRunner {
         for (SeedBookstore bookstore : BOOKSTORES) {
             if (emailExists(bookstore.ownerEmail())) {
                 log.info("Libreria sintetica '{}' ya existe: se omite", bookstore.slug());
+                tx.executeWithoutResult(status -> backfillStores(bookstore));
                 continue;
             }
             tx.executeWithoutResult(status -> create(bookstore));
@@ -221,11 +236,52 @@ class SyntheticDataRunner implements ApplicationRunner {
         insertMembership(tenantId, ownerId, "BOOKSTORE_OWNER");
         insertMembership(tenantId, staffId, "BOOKSTORE_STAFF");
         for (SeedProduct product : bookstore.products()) {
-            jdbc.sql("INSERT INTO product (id, tenant_id, sku, name, description, price, currency, status, data_origin) "
-                            + "VALUES (?, ?, ?, ?, ?, ?, 'ARS', 'ACTIVE', ?) ON CONFLICT (tenant_id, sku) DO NOTHING")
+            jdbc.sql("INSERT INTO product (id, tenant_id, sku, name, description, category, brand, price, currency, "
+                            + "status, data_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ARS', 'ACTIVE', ?) "
+                            + "ON CONFLICT (tenant_id, sku) DO NOTHING")
                     .param(UUID.randomUUID()).param(tenantId).param(product.sku()).param(product.name())
-                    .param(product.description()).param(new BigDecimal(product.price())).param(DataOrigin.SYNTHETIC)
+                    .param(product.description()).param(product.category()).param(product.brand())
+                    .param(new BigDecimal(product.price())).param(DataOrigin.SYNTHETIC)
                     .update();
+        }
+        insertStores(tenantId, bookstore.stores());
+    }
+
+    private void insertStores(UUID tenantId, List<SeedStore> stores) {
+        for (SeedStore store : stores) {
+            jdbc.sql("INSERT INTO store (id, tenant_id, name, address_line, city, province, pickup_notes, data_origin) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+                    .param(UUID.randomUUID()).param(tenantId).param(store.name()).param(store.addressLine())
+                    .param(store.city()).param(store.province()).param(store.pickupNotes()).param(DataOrigin.SYNTHETIC)
+                    .update();
+        }
+    }
+
+    /**
+     * Librerias sembradas antes de que existieran las sucursales: les agrega las sucursales ficticias si no tienen
+     * ninguna (idempotente). Solo toca tenants sinteticos con el slug del seed.
+     */
+    private void backfillStores(SeedBookstore bookstore) {
+        UUID ownerId = jdbc.sql("SELECT id FROM app_user WHERE lower(email) = ? AND data_origin = ?")
+                .param(bookstore.ownerEmail().toLowerCase(java.util.Locale.ROOT)).param(DataOrigin.SYNTHETIC)
+                .query(UUID.class).optional().orElse(null);
+        if (ownerId == null) {
+            return;
+        }
+        rls.bindUser(ownerId);
+        UUID tenantId = jdbc.sql("SELECT tenant_id FROM tenant_membership WHERE user_id = ? AND role = 'BOOKSTORE_OWNER'")
+                .param(ownerId).query(UUID.class).optional().orElse(null);
+        if (tenantId == null) {
+            return;
+        }
+        rls.bindTenant(tenantId, ownerId);
+        boolean synthetic = jdbc.sql("SELECT count(*) FROM tenant WHERE id = ? AND slug = ? AND data_origin = ?")
+                .param(tenantId).param(bookstore.slug()).param(DataOrigin.SYNTHETIC).query(Long.class).single() == 1;
+        long existing = jdbc.sql("SELECT count(*) FROM store WHERE tenant_id = ?").param(tenantId)
+                .query(Long.class).single();
+        if (synthetic && existing == 0) {
+            insertStores(tenantId, bookstore.stores());
+            log.info("Sucursales sinteticas agregadas a '{}'", bookstore.slug());
         }
     }
 

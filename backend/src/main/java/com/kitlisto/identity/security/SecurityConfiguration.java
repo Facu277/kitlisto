@@ -174,6 +174,11 @@ class SecurityConfiguration {
                     auth.requestMatchers(HttpMethod.PATCH, "/api/v1/bookstore/catalog/**").hasRole("BOOKSTORE_OWNER");
                     auth.requestMatchers(HttpMethod.PUT, "/api/v1/bookstore/catalog/**").hasRole("BOOKSTORE_OWNER");
                     auth.requestMatchers(HttpMethod.DELETE, "/api/v1/bookstore/catalog/**").hasRole("BOOKSTORE_OWNER");
+                    // Sucursales: el STAFF solo lee (defensa en profundidad ademas de @PreAuthorize).
+                    for (HttpMethod write : new HttpMethod[] {HttpMethod.POST, HttpMethod.PATCH, HttpMethod.PUT, HttpMethod.DELETE}) {
+                        auth.requestMatchers(write, "/api/v1/bookstore/stores", "/api/v1/bookstore/stores/**")
+                                .hasRole("BOOKSTORE_OWNER");
+                    }
                     // Cada area solo para su tipo de tenant (ademas de @PreAuthorize en cada metodo).
                     auth.requestMatchers("/api/v1/bookstore/**").hasAnyRole("BOOKSTORE_OWNER", "BOOKSTORE_STAFF");
                     auth.requestMatchers("/api/v1/institutions/**").hasRole("INSTITUTION_ADMIN");

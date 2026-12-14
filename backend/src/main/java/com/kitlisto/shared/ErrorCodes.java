@@ -8,6 +8,8 @@ public final class ErrorCodes {
     public static final String NOT_FOUND = "NOT_FOUND";
     public static final String SKU_DUPLICATE = "SKU_DUPLICATE";
     public static final String PRODUCT_ARCHIVED = "PRODUCT_ARCHIVED";
+    public static final String STORE_DUPLICATE = "STORE_DUPLICATE";
+    public static final String STORE_ARCHIVED = "STORE_ARCHIVED";
     public static final String ACADEMIC_YEAR_DUPLICATE = "ACADEMIC_YEAR_DUPLICATE";
     public static final String GRADE_DUPLICATE = "GRADE_DUPLICATE";
     public static final String LIST_DUPLICATE = "LIST_DUPLICATE";

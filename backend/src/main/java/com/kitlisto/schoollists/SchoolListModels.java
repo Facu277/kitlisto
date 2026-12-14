@@ -1,6 +1,7 @@
 package com.kitlisto.schoollists;
 
 import com.kitlisto.academics.EducationLevel;
+import com.kitlisto.shared.SupplyCategory;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +23,7 @@ public final class SchoolListModels {
     public static final int MAX_ITEMS = 200;
 
     /** Articulo requerido (independiente de marca). {@code position} empieza en 1. */
-    public record ListItem(int position, ItemCategory category, String description, int quantity, boolean mandatory,
+    public record ListItem(int position, SupplyCategory category, String description, int quantity, boolean mandatory,
                            String notes) {
 
         @Override
@@ -32,7 +33,7 @@ public final class SchoolListModels {
     }
 
     /** Articulo a guardar en un borrador (la posicion la da el orden de la lista). */
-    public record NewItem(ItemCategory category, String description, int quantity, boolean mandatory, String notes) {
+    public record NewItem(SupplyCategory category, String description, int quantity, boolean mandatory, String notes) {
 
         @Override
         public String toString() {

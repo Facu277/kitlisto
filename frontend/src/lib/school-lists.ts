@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from "./api";
+import { apiRequest } from "./api";
 import type { EducationLevel } from "./academics";
 import type { PageResult } from "./catalog";
 
@@ -203,27 +203,4 @@ export function formatDate(iso: string | null): string {
     : date.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  REVISION_CONFLICT: "La lista cambió desde que la abriste (quizás en otra pestaña). Recargala para ver la versión actual.",
-  INSTITUTION_NOT_VERIFIED: "La institución todavía no está verificada: podés preparar listas, pero no publicarlas.",
-  DRAFT_EMPTY: "Agregá al menos un artículo antes de publicar.",
-  DRAFT_EXISTS: "La lista ya tiene un borrador en edición.",
-  DRAFT_NOT_FOUND: "La lista no tiene un borrador en edición.",
-  NOTHING_PUBLISHED: "La lista todavía no tiene una versión publicada.",
-  LIST_NOT_ACTIVE: "La lista está archivada y no se puede modificar.",
-  LIST_DUPLICATE: "Ya existe una lista para ese ciclo, sala o grado y división.",
-  ACADEMIC_YEAR_DUPLICATE: "Ese ciclo lectivo ya existe.",
-  GRADE_DUPLICATE: "Ya existe una sala o grado con ese nombre en ese nivel.",
-};
-
-/** Mensaje para el usuario según el código estable del backend; nunca muestra detalles técnicos. */
-export function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiError) {
-    if (error.code && ERROR_MESSAGES[error.code]) return ERROR_MESSAGES[error.code]!;
-    if (error.status === 403) return "No tenés permiso para esta acción.";
-    if (error.status === 404) return "No encontramos lo que buscabas.";
-    if (error.status === 400) return "Revisá los datos ingresados.";
-    if (error.status === 429) return "Demasiados intentos. Esperá un momento.";
-  }
-  return fallback;
-}
+export { errorMessage } from "./errors";
