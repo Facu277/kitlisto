@@ -58,6 +58,11 @@ class ProductRepository {
                 .param(tenantId).param(skus.toArray(String[]::new)).query(MAPPER).list();
     }
 
+    List<Product> findByIds(UUID tenantId, List<UUID> ids) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM product WHERE tenant_id = ? AND id = ANY(?)")
+                .param(tenantId).param(ids.toArray(UUID[]::new)).query(MAPPER).list();
+    }
+
     Product update(UUID tenantId, UUID id, String name, String description, SupplyCategory category, String brand,
                    BigDecimal price) {
         return jdbc.sql("UPDATE product SET name = ?, description = ?, category = ?, brand = ?, price = ? "

@@ -1,7 +1,9 @@
 "use client";
 
 import { CatalogImport } from "./CatalogImport";
+import { MappingPanel } from "./MappingPanel";
 import { ProductList } from "./ProductList";
+import { PublishedListView } from "./PublishedLists";
 import { useSession } from "./SessionGate";
 import { StoreManager } from "./StoreManager";
 
@@ -23,4 +25,15 @@ export function CatalogImportView() {
     return <p className="text-slate-600">Solo la persona propietaria de la librería puede importar productos.</p>;
   }
   return <CatalogImport />;
+}
+
+/** Lista publicada con las equivalencias de la librería debajo. */
+export function PublishedListWithMappingsView({ versionId }: { versionId: string }) {
+  const canEdit = useCanEdit();
+  return (
+    <div className="space-y-8">
+      <PublishedListView versionId={versionId} />
+      <MappingPanel versionId={versionId} canEdit={canEdit} />
+    </div>
+  );
 }

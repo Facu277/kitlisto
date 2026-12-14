@@ -14,6 +14,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   GRADE_DUPLICATE: "Ya existe una sala o grado con ese nombre en ese nivel.",
   SKU_DUPLICATE: "Ya existe un producto con ese SKU en tu catálogo.",
   PRODUCT_ARCHIVED: "El producto está archivado y no se puede modificar.",
+  MAPPING_INVALID: "Revisá los productos elegidos: deben ser de tu catálogo, estar activos y no repetirse.",
+  MAPPING_CONFLICT: "Otro cambio modificó este artículo al mismo tiempo. Recargá la página e intentá de nuevo.",
+  LIST_VERSION_NOT_CURRENT: "La institución publicó una versión más nueva: esta ya no se puede modificar.",
   STORE_DUPLICATE: "Ya existe una sucursal activa con ese nombre.",
   STORE_ARCHIVED: "La sucursal está archivada y no se puede modificar.",
 };

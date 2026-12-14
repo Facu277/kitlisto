@@ -2,6 +2,7 @@ package com.kitlisto.shared.web;
 
 import com.kitlisto.shared.ConflictException;
 import com.kitlisto.shared.ErrorCodes;
+import com.kitlisto.shared.InvalidRequestException;
 import com.kitlisto.shared.ProblemResponses;
 import com.kitlisto.shared.RequestIds;
 import com.kitlisto.shared.ResourceNotFoundException;
@@ -57,6 +58,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     ResponseEntity<Object> conflict(ConflictException ex, WebRequest request) {
         return respond(ex, HttpStatus.CONFLICT, ex.code(), "Conflicto", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    ResponseEntity<Object> invalid(InvalidRequestException ex, WebRequest request) {
+        return respond(ex, HttpStatus.BAD_REQUEST, ex.code(), "Solicitud inválida", ex.getMessage(), request);
     }
 
     @ExceptionHandler(DataAccessException.class)

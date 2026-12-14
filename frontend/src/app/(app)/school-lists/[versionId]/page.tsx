@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PublishedListView } from "@/components/PublishedLists";
+import { PublishedListWithMappingsView } from "@/components/BookstoreViews";
 import { RequireKind } from "@/components/RequireKind";
 
 export const metadata: Metadata = { title: "Lista escolar · KitListo" };
@@ -8,7 +8,7 @@ export default async function PublishedListPage({ params }: { params: Promise<{ 
   const { versionId } = await params;
   return (
     <RequireKind kind="BOOKSTORE">
-      <PublishedListView versionId={versionId} />
+      <PublishedListWithMappingsView versionId={versionId} />
     </RequireKind>
   );
 }
