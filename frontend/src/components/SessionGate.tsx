@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
-import { getMe, logout, roleLabel, type Me } from "@/lib/session";
+import { getMe, isInstitution, logout, roleLabel, type Me } from "@/lib/session";
 
 const SessionContext = createContext<Me | null>(null);
 
@@ -17,9 +17,25 @@ export function useSession(): Me {
   return me;
 }
 
+/** Accesos según el tipo de cuenta (solo interfaz: el backend responde 403 a lo que no corresponde). */
+export function navLinks(me: Me): { href: string; label: string }[] {
+  if (isInstitution(me)) {
+    return [
+      { href: "/", label: "Inicio" },
+      { href: "/institution/structure", label: "Ciclos y grados" },
+      { href: "/institution/lists", label: "Listas" },
+    ];
+  }
+  return [
+    { href: "/", label: "Inicio" },
+    { href: "/catalog", label: "Catálogo" },
+    { href: "/school-lists", label: "Listas escolares" },
+  ];
+}
+
 type State = { kind: "loading" } | { kind: "ready"; me: Me } | { kind: "error" };
 
-/** Carga /auth/me; sin sesión (401) redirige a /login. Muestra la cabecera con librería, rol y cierre de sesión. */
+/** Carga /auth/me; sin sesión (401) redirige a /login. Muestra la cabecera con la cuenta (librería o institución), rol y cierre de sesión. */
 export function SessionGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -95,12 +111,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-6">
             <span className="font-semibold">KitListo</span>
             <nav aria-label="Principal" className="flex gap-4 text-sm">
-              <Link href="/" className="hover:underline">
-                Inicio
-              </Link>
-              <Link href="/catalog" className="hover:underline">
-                Catálogo
-              </Link>
+              {navLinks(me).map((link) => (
+                <Link key={link.href} href={link.href} className="hover:underline">
+                  {link.label}
+                </Link>
+              ))}
             </nav>
           </div>
           <div className="flex items-center gap-3 text-sm">

@@ -7,7 +7,7 @@
 
 const API_BASE = "/api/v1";
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** Error de la API con el código estable del backend (Problem Details: `code`). */
 export class ApiError extends Error {

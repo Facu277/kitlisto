@@ -7,8 +7,32 @@ export const SYNTHETIC_ME = {
   displayName: "Dueña Ejemplo",
   membershipId: "00000000-0000-4000-8000-000000000002",
   role: "BOOKSTORE_OWNER",
-  tenant: { id: "00000000-0000-4000-8000-000000000003", name: "Librería Ejemplo Norte", slug: "libreria-ejemplo-norte" },
+  tenant: {
+    id: "00000000-0000-4000-8000-000000000003",
+    name: "Librería Ejemplo Norte",
+    slug: "libreria-ejemplo-norte",
+    kind: "BOOKSTORE",
+    status: "VERIFIED",
+  },
 } as const;
+
+/** Administración de una institución ficticia (verificada salvo que se indique otro estado). */
+export function institutionMe(status = "VERIFIED") {
+  return {
+    userId: "00000000-0000-4000-8000-000000000011",
+    email: "admin@escuela-norte.example.test",
+    displayName: "Administración Ejemplo",
+    membershipId: "00000000-0000-4000-8000-000000000012",
+    role: "INSTITUTION_ADMIN" as const,
+    tenant: {
+      id: "00000000-0000-4000-8000-000000000013",
+      name: "Escuela Ejemplo Norte",
+      slug: "escuela-ejemplo-norte",
+      kind: "INSTITUTION" as const,
+      status,
+    },
+  };
+}
 
 export const CSRF = { headerName: "X-XSRF-TOKEN", token: "csrf-token-sintetico" };
 
