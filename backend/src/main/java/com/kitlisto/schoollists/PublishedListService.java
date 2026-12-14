@@ -8,6 +8,7 @@ import com.kitlisto.tenancy.TenantContextHolder;
 import com.kitlisto.tenancy.TenantTransactional;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static com.kitlisto.schoollists.SchoolListModels.PUBLISHED;
@@ -34,9 +35,16 @@ public class PublishedListService {
     }
 
     public PublishedListDetail get(UUID versionId) {
+        return find(versionId).orElseThrow(ResourceNotFoundException::new);
+    }
+
+    /**
+     * Igual que {@link #get} pero sin excepcion si la version no es visible. Para otros modulos que deben seguir
+     * dentro de su transaccion (una excepcion atravesando un servicio transaccional la marca como rollback-only).
+     */
+    public Optional<PublishedListDetail> find(UUID versionId) {
         TenantContextHolder.require();
-        SchoolListRepository.PublishedVersionRow row = lists.findPublished(versionId)
-                .orElseThrow(ResourceNotFoundException::new);
-        return new PublishedListDetail(row.summary(), PUBLISHED.equals(row.status()), lists.publishedItems(versionId));
+        return lists.findPublished(versionId).map(row -> new PublishedListDetail(row.summary(),
+                PUBLISHED.equals(row.status()), lists.publishedItems(versionId)));
     }
 }

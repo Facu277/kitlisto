@@ -17,6 +17,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   MAPPING_INVALID: "Revisá los productos elegidos: deben ser de tu catálogo, estar activos y no repetirse.",
   MAPPING_CONFLICT: "Otro cambio modificó este artículo al mismo tiempo. Recargá la página e intentá de nuevo.",
   LIST_VERSION_NOT_CURRENT: "La institución publicó una versión más nueva: esta ya no se puede modificar.",
+  OFFER_INVALID: "Revisá los datos de la oferta: alguno no es válido.",
+  OFFER_NOT_EDITABLE: "Solo se pueden editar ofertas en borrador.",
+  LIST_NOT_AVAILABLE: "La lista escolar ya no está disponible: no se puede modificar el kit.",
   STORE_DUPLICATE: "Ya existe una sucursal activa con ese nombre.",
   STORE_ARCHIVED: "La sucursal está archivada y no se puede modificar.",
 };

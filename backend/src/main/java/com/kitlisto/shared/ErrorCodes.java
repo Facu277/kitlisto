@@ -13,6 +13,9 @@ public final class ErrorCodes {
     public static final String MAPPING_INVALID = "MAPPING_INVALID";
     public static final String MAPPING_CONFLICT = "MAPPING_CONFLICT";
     public static final String LIST_VERSION_NOT_CURRENT = "LIST_VERSION_NOT_CURRENT";
+    public static final String OFFER_INVALID = "OFFER_INVALID";
+    public static final String OFFER_NOT_EDITABLE = "OFFER_NOT_EDITABLE";
+    public static final String LIST_NOT_AVAILABLE = "LIST_NOT_AVAILABLE";
     public static final String STORE_DUPLICATE = "STORE_DUPLICATE";
     public static final String STORE_ARCHIVED = "STORE_ARCHIVED";
     public static final String ACADEMIC_YEAR_DUPLICATE = "ACADEMIC_YEAR_DUPLICATE";

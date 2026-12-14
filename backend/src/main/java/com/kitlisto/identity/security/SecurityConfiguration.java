@@ -177,7 +177,8 @@ class SecurityConfiguration {
                     // Sucursales: el STAFF solo lee (defensa en profundidad ademas de @PreAuthorize).
                     for (HttpMethod write : new HttpMethod[] {HttpMethod.POST, HttpMethod.PATCH, HttpMethod.PUT, HttpMethod.DELETE}) {
                         auth.requestMatchers(write, "/api/v1/bookstore/stores", "/api/v1/bookstore/stores/**",
-                                        "/api/v1/bookstore/mappings/**")
+                                        "/api/v1/bookstore/mappings/**", "/api/v1/bookstore/offers",
+                                        "/api/v1/bookstore/offers/**")
                                 .hasRole("BOOKSTORE_OWNER");
                     }
                     // Cada area solo para su tipo de tenant (ademas de @PreAuthorize en cada metodo).

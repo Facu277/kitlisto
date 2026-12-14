@@ -2,6 +2,8 @@
 
 import { CatalogImport } from "./CatalogImport";
 import { MappingPanel } from "./MappingPanel";
+import { OfferEditor } from "./OfferEditor";
+import { CreateOfferForm, OfferList } from "./Offers";
 import { ProductList } from "./ProductList";
 import { PublishedListView } from "./PublishedLists";
 import { useSession } from "./SessionGate";
@@ -34,6 +36,15 @@ export function PublishedListWithMappingsView({ versionId }: { versionId: string
     <div className="space-y-8">
       <PublishedListView versionId={versionId} />
       <MappingPanel versionId={versionId} canEdit={canEdit} />
+      {canEdit && <CreateOfferForm versionId={versionId} defaultTitle="Kit completo" />}
     </div>
   );
+}
+
+export function OffersView() {
+  return <OfferList />;
+}
+
+export function OfferEditorView({ offerId }: { offerId: string }) {
+  return <OfferEditor offerId={offerId} canEdit={useCanEdit()} />;
 }

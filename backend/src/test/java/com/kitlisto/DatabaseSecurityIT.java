@@ -341,6 +341,10 @@ class DatabaseSecurityIT extends AbstractApiIT {
                 Map.entry("school_list_item", Set.of("SELECT", "INSERT", "DELETE")),
                 // DELETE para reemplazar las equivalencias de un articulo (sin UPDATE).
                 Map.entry("product_mapping", Set.of("SELECT", "INSERT", "DELETE")),
+                // Las ofertas se archivan; lineas y sucursales se reemplazan completas.
+                Map.entry("offer", Set.of("SELECT", "INSERT", "UPDATE")),
+                Map.entry("offer_item", Set.of("SELECT", "INSERT", "DELETE")),
+                Map.entry("offer_store", Set.of("SELECT", "INSERT", "DELETE")),
                 Map.entry("flyway_schema_history", Set.of()));
         List<String> privileges = List.of("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER");
         List<String> tables = admin.queryForList("SELECT tablename FROM pg_tables WHERE schemaname = 'public'", String.class);

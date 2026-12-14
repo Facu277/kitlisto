@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -56,8 +57,18 @@ public class MappingService {
 
     @TenantTransactional(readOnly = true)
     public VersionMapping get(UUID versionId) {
+        return find(versionId).orElseThrow(ResourceNotFoundException::new);
+    }
+
+    /** Igual que {@link #get} pero vacio (sin excepcion) si la version no es visible para la libreria. */
+    @TenantTransactional(readOnly = true)
+    public Optional<VersionMapping> find(UUID versionId) {
         TenantContext ctx = TenantContextHolder.require();
-        PublishedListDetail detail = publishedLists.get(versionId);
+        Optional<PublishedListDetail> visible = publishedLists.find(versionId);
+        if (visible.isEmpty()) {
+            return Optional.empty();
+        }
+        PublishedListDetail detail = visible.get();
         List<MappingRepository.Row> rows = mappings.findByVersion(ctx.tenantId(), versionId);
         Map<UUID, ProductSummary> found = products.findByIds(rows.stream().map(MappingRepository.Row::productId)
                 .collect(Collectors.toSet()));
@@ -89,8 +100,8 @@ public class MappingService {
                 mandatoryUnmapped++;
             }
         }
-        return new VersionMapping(detail.list(), detail.current(),
-                new Coverage(items.size(), mapped, mandatoryUnmapped), items);
+        return Optional.of(new VersionMapping(detail.list(), detail.current(),
+                new Coverage(items.size(), mapped, mandatoryUnmapped), items));
     }
 
     /**
