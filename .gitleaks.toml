@@ -4,8 +4,8 @@ title = "KitListo gitleaks"
 [extend]
 useDefault = true
 
-# Única excepción: la credencial de desarrollo local de infra/docker-compose.yml.
-# No es un secreto real; solo existe para el contenedor local.
+# Excepciones: la credencial de desarrollo local de infra/docker-compose.yml y la contraseña pública de las cuentas
+# sintéticas de la demo local (README). Ninguna protege datos reales.
 [allowlist]
-description = "Credencial de desarrollo local (docker compose), no real"
-regexes = ['''kitlisto_local_only''']
+description = "Credenciales de desarrollo/demo local, no reales"
+regexes = ['''kitlisto_local_only''', '''zMKECv2AlDWoX93tFl0Omcgu''']

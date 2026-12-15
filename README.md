@@ -18,7 +18,7 @@ docker compose -f infra/docker-compose.yml up -d
 cd backend && ./mvnw verify
 
 # 3. Levantar el backend en perfil local (escucha solo en 127.0.0.1:8090; cambiar con KITLISTO_API_PORT)
-#    Con KITLISTO_SEED_PASSWORD (>= 12 caracteres, elegida por vos, nunca versionada) se crean usuarios sintéticos:
+#    Con KITLISTO_SEED_PASSWORD (>= 12 caracteres; la de la demo local figura en «Cuentas de demostración») se crean usuarios sintéticos:
 #    owner.norte@example.test, staff.norte@example.test, owner.sur@example.test, staff.sur@example.test
 #    e instituciones ficticias: admin.escuela.norte@example.test (VERIFIED, con listas publicadas)
 #    y admin.jardin.sur@example.test (PENDING: no puede publicar).
@@ -32,6 +32,33 @@ cd backend && ./mvnw verify
 KITLISTO_SEED_PASSWORD='<tu-contraseña-local>' ./mvnw spring-boot:run   # perfil local por defecto
 curl http://127.0.0.1:8090/actuator/health
 ```
+
+### Cuentas de demostración (solo local, datos ficticios)
+
+Contraseña de la demo local para **todas** las cuentas sintéticas: `zMKECv2AlDWoX93tFl0Omcgu`
+
+| Cuenta | Email | Qué permite |
+|---|---|---|
+| Librería Norte, propietario | `owner.norte@example.test` | Catálogo, sucursales, ofertas, pedidos, plan |
+| Librería Norte, empleado | `staff.norte@example.test` | Solo lectura (prepara pedidos) |
+| Librería Sur, propietario | `owner.sur@example.test` | Otra librería (aislamiento entre cuentas) |
+| Librería Sur, empleado | `staff.sur@example.test` | Solo lectura |
+| Escuela Norte (verificada) | `admin.escuela.norte@example.test` | Arma y publica listas escolares |
+| Jardín Sur (sin verificar) | `admin.jardin.sur@example.test` | Prepara listas, no puede publicarlas |
+| Admin de plataforma | `admin@example.test` | Cuentas, planes, denuncias, auditoría, emails simulados. Pide el código TOTP |
+| Comprador | sin cuenta | http://127.0.0.1:3000/kits: buscar, comparar, reservar y pagar (simulado) |
+
+Para levantarla con accesos rápidos (un botón por cuenta en el login, más «Entrar como comprador y ver las ofertas»):
+
+```bash
+docker compose -f infra/docker-compose.yml up -d
+cd backend && KITLISTO_SEED_PASSWORD='zMKECv2AlDWoX93tFl0Omcgu' ./mvnw spring-boot:run       # API en 127.0.0.1:8090
+cd frontend && NEXT_PUBLIC_KITLISTO_DEMO_PASSWORD='zMKECv2AlDWoX93tFl0Omcgu' npm run build && npm run start   # http://127.0.0.1:3000
+```
+
+> Esta contraseña es pública (está en el repositorio): úsala solo en tu máquina, con datos sintéticos. Para una demo
+> expuesta a internet, elegí otra en `KITLISTO_SEED_PASSWORD` y no definas `NEXT_PUBLIC_KITLISTO_DEMO_PASSWORD`
+> (sin esa variable el login no muestra los botones). El admin sigue protegido por su segundo factor.
 
 ### Frontend (Next.js)
 

@@ -136,4 +136,27 @@ describe("LoginForm", () => {
     render(<LoginForm />);
     expect(screen.queryByText(/sesión venció/)).not.toBeInTheDocument();
   });
+
+  it("con la contraseña de demo, un botón por cuenta ingresa sin tipear y hay acceso de comprador", async () => {
+    const { calls } = installFakeFetch({
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/auth/login": json(200, SYNTHETIC_ME),
+    });
+    render(<LoginForm demoPassword="demo-sintetica-123" />);
+
+    expect(screen.getAllByRole("button", { name: /^Ingresar como / })).toHaveLength(7);
+    expect(screen.getByRole("link", { name: "Entrar como comprador y ver las ofertas" })).toHaveAttribute("href", "/kits");
+    await userEvent.setup().click(screen.getByRole("button", { name: /Ingresar como Librería Norte · propietario/ }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(JSON.parse(calls[1]?.init.body as string)).toEqual({
+      email: "owner.norte@example.test",
+      password: "demo-sintetica-123",
+    });
+  });
+
+  it("sin contraseña de demo no muestra los accesos rápidos", () => {
+    render(<LoginForm demoPassword="" />);
+    expect(screen.queryByText("Cuentas de demostración")).not.toBeInTheDocument();
+  });
 });
