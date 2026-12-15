@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Programa el mantenimiento de pedidos cada 5 minutos (un solo nodo en el MVP; las filas se bloquean igual). Se
+ * Programa el mantenimiento de pedidos cada minuto (un solo nodo en el MVP; las filas se bloquean igual). Se
  * desactiva con {@code kitlisto.orders.maintenance.enabled=false} (pruebas: se invoca a mano con reloj fijo).
  */
 @Configuration(proxyBeanMethods = false)

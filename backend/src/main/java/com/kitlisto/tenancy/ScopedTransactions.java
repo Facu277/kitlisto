@@ -20,6 +20,12 @@ public interface ScopedTransactions {
     /** Lectura de los pedidos no anonimizados con este codigo (reenvio del enlace), sin tenant ni usuario. */
     <T> T withOrderCode(String code, Supplier<T> work);
 
+    /** Lectura de solo la consulta cuyo enlace tiene este hash (hex SHA-256), sin tenant ni usuario. */
+    <T> T withInquiryToken(String tokenHash, Supplier<T> work);
+
+    /** Lectura de las consultas abiertas de este email (normalizado en minusculas), sin tenant ni usuario. */
+    <T> T withInquiryEmail(String email, Supplier<T> work);
+
     /** Lectura de mantenimiento (pedidos pendientes o cerrados de todos los tenants), sin tenant ni usuario. */
     <T> T forMaintenance(Supplier<T> work);
 

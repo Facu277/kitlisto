@@ -39,6 +39,12 @@ public interface RlsSession {
      */
     void bindOrderLookup(String code);
 
+    /** Modo enlace de consulta: solo lectura, sin tenant ni usuario; solo ve la consulta de ese enlace. */
+    void bindInquiryToken(String tokenHash);
+
+    /** Modo busqueda de consultas por email (reenvio de enlaces): solo lectura; consultas abiertas de ese email. */
+    void bindInquiryLookup(String email);
+
     /** Modo mantenimiento: transaccion de solo lectura con app.maintenance = on, sin tenant ni usuario. */
     void bindMaintenance();
 

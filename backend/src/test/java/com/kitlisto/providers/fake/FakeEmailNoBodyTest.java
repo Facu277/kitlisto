@@ -82,7 +82,7 @@ class FakeEmailNoBodyTest {
     void templateEnumHasOnlyTheTwoAgreedNotificationKinds() {
         assertThat(Template.values()).containsExactlyInAnyOrder(
                 Template.NEW_MESSAGE_ACTIVITY, Template.ORDER_CREATED, Template.ORDER_STATUS_CHANGED,
-                Template.ORDER_LINK_RESENT);
+                Template.ORDER_LINK_RESENT, Template.INQUIRY_CREATED, Template.INQUIRY_LINK_RESENT);
     }
 
     @ParameterizedTest

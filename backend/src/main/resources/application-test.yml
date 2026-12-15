@@ -8,6 +8,11 @@ kitlisto:
       enabled: false
     # Mas holgado que el default (10) porque cada prueba hace varios pedidos desde 127.0.0.1.
     create-limit: 15
+  messaging:
+    maintenance:
+      enabled: false
+    # Cada prueba crea varias consultas desde 127.0.0.1.
+    inquiry-create-limit: 40
 logging:
   level:
     com.kitlisto: INFO

@@ -33,6 +33,7 @@ export function navLinks(me: Me): { href: string; label: string }[] {
     { href: "/school-lists", label: "Listas escolares" },
     { href: "/offers", label: "Ofertas" },
     { href: "/orders", label: "Pedidos" },
+    { href: "/inquiries", label: "Consultas" },
   ];
 }
 

@@ -94,7 +94,7 @@ class MessageRepository {
     List<UnreadByOrder> unreadForBookstore(UUID tenantId) {
         return jdbc.sql("SELECT c.order_id, count(*) AS unread FROM conversation c "
                         + "JOIN message m ON m.conversation_id = c.id AND m.tenant_id = c.tenant_id "
-                        + "WHERE c.tenant_id = ? AND m.author = 'BUYER' "
+                        + "WHERE c.tenant_id = ? AND c.kind = 'ORDER' AND m.author = 'BUYER' "
                         + "AND m.seq > c.bookstore_read_seq "
                         + "GROUP BY c.order_id ORDER BY max(m.created_at) DESC LIMIT 100")
                 .param(tenantId)

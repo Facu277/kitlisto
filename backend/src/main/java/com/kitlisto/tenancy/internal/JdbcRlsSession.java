@@ -86,6 +86,28 @@ class JdbcRlsSession implements RlsSession {
     }
 
     @Override
+    public void bindInquiryToken(String tokenHash) {
+        requireTransaction();
+        if (tokenHash == null || !tokenHash.matches("[0-9a-f]{64}")) {
+            throw new IllegalArgumentException("Hash de enlace invalido");
+        }
+        jdbc.sql("SET TRANSACTION READ ONLY").update();
+        jdbc.sql("SELECT set_config('app.inquiry_token_hash', ?, true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', '', true)").param(tokenHash).query().singleRow();
+    }
+
+    @Override
+    public void bindInquiryLookup(String email) {
+        requireTransaction();
+        if (email == null || email.isBlank() || email.length() > 254 || !email.equals(email.strip().toLowerCase())) {
+            throw new IllegalArgumentException("Email de busqueda invalido");
+        }
+        jdbc.sql("SET TRANSACTION READ ONLY").update();
+        jdbc.sql("SELECT set_config('app.inquiry_lookup_email', ?, true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', '', true)").param(email).query().singleRow();
+    }
+
+    @Override
     public void bindMaintenance() {
         requireTransaction();
         jdbc.sql("SET TRANSACTION READ ONLY").update();

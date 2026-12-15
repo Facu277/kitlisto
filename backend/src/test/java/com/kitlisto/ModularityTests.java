@@ -51,8 +51,9 @@ class ModularityTests {
         // orders: pedidos de invitados; lee la oferta visible del portal y reserva stock con la API de offers.
         assertThat(dependenciesOf("orders")).isSubsetOf("tenancy", "audit", "shared", "offers", "marketplace",
                 "providers");
-        // messaging: conversacion del pedido; resuelve el pedido con la fachada publica de orders.
-        assertThat(dependenciesOf("messaging")).isSubsetOf("tenancy", "audit", "shared", "providers", "orders");
+        // messaging: conversacion del pedido (fachada publica de orders) y consultas sobre ofertas visibles (marketplace).
+        assertThat(dependenciesOf("messaging")).isSubsetOf("tenancy", "audit", "shared", "providers", "orders",
+                "marketplace");
         assertThat(dependenciesOf("demo")).isSubsetOf("tenancy", "shared");
         assertThat(dependenciesOf("providers")).isEmpty();
     }

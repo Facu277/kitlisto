@@ -266,6 +266,55 @@ class DatabaseSecurityIT extends AbstractApiIT {
         }
     }
 
+    @Test
+    void inquiryLinkEmailAndMaintenanceModesOnlySeeTheirInquiriesAndCannotWrite() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID order = insertOrder(a, null, "CONFIRMED");
+        UUID offer = admin.queryForObject("SELECT offer_id FROM customer_order WHERE id = ?", UUID.class, order);
+        UUID mine = insertInquiry(a, offer, "d".repeat(64), "uno@example.test", "OPEN");
+        UUID other = insertInquiry(a, offer, "e".repeat(64), "uno@example.test", "CLOSED");
+        insertInquiry(a, offer, "f".repeat(64), "dos@example.test", "OPEN");
+        insertConversationWithMessage(a, order);
+
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.inquiry_token_hash', '" + "d".repeat(64) + "', false)");
+            assertThat(count(c, "SELECT count(*) FROM conversation")).as("solo esa consulta").isOne();
+            assertThat(count(c, "SELECT count(*) FROM conversation WHERE id = ?", mine)).isOne();
+            assertThat(count(c, "SELECT count(*) FROM message")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM customer_order")).isZero();
+            assertThat(update(c, "UPDATE conversation SET status = 'CLOSED', closed_at = now() WHERE id = ?", mine))
+                    .isZero();
+            DbConnections.bindSession(c, data.createBookstore().tenantId(), null);
+            assertThat(count(c, "SELECT count(*) FROM conversation")).as("con tenant fijado no aplica").isZero();
+        }
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.inquiry_lookup_email', 'uno@example.test', false)");
+            assertThat(count(c, "SELECT count(*) FROM conversation")).as("abiertas de ese email").isOne();
+            assertThat(count(c, "SELECT count(*) FROM conversation WHERE id = ?", other)).isZero();
+            assertThat(count(c, "SELECT count(*) FROM message")).isZero();
+            assertThat(update(c, "UPDATE conversation SET buyer_email = NULL WHERE id = ?", mine)).isZero();
+        }
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.maintenance', 'on', false)");
+            assertThat(count(c, "SELECT count(*) FROM conversation")).as("consultas no anonimizadas").isEqualTo(3);
+            assertThat(count(c, "SELECT count(*) FROM conversation WHERE kind = 'ORDER'")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM message")).isZero();
+            assertThat(update(c, "DELETE FROM conversation WHERE id = ?", mine)).isZero();
+        }
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, data.createBookstore().tenantId(), null);
+            assertThat(count(c, "SELECT count(*) FROM conversation WHERE id = ?", mine)).as("otra libreria").isZero();
+        }
+    }
+
+    private UUID insertInquiry(TestData.Bookstore store, UUID offer, String tokenHash, String email, String status) {
+        return admin.queryForObject("INSERT INTO conversation (tenant_id, kind, offer_id, offer_title, seller_name, "
+                        + "buyer_name, buyer_email, access_token_hash, idempotency_key, status, closed_at, data_origin) "
+                        + "VALUES (?, 'INQUIRY', ?, 'Oferta ficticia', 'Libreria ficticia', 'Adulto Ficticio', ?, ?, ?, ?, "
+                        + "CASE WHEN ? = 'CLOSED' THEN now() END, 'synthetic') RETURNING id", UUID.class,
+                store.tenantId(), offer, email, tokenHash, UUID.randomUUID(), status, status);
+    }
+
     private void insertConversationWithMessage(TestData.Bookstore store, UUID order) {
         UUID offer = admin.queryForObject("SELECT offer_id FROM customer_order WHERE id = ?", UUID.class, order);
         UUID conversation = admin.queryForObject("INSERT INTO conversation (tenant_id, kind, order_id, offer_id, "
@@ -685,7 +734,8 @@ class DatabaseSecurityIT extends AbstractApiIT {
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
                    AND has_function_privilege('kitlisto_app', p.oid, 'EXECUTE')
                  ORDER BY p.proname""", String.class))
-                .containsExactly("app_current_tenant_id", "app_current_user_id", "app_is_maintenance",
+                .containsExactly("app_current_tenant_id", "app_current_user_id",
+                        "app_inquiry_lookup_email", "app_inquiry_token_hash", "app_is_maintenance",
                         "app_is_marketplace", "app_is_readable_institution", "app_order_lookup_code",
                         "app_order_token_hash");
         assertThat(admin.queryForList("""

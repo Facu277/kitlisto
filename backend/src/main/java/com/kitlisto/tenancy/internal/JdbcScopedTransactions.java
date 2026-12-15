@@ -41,6 +41,16 @@ class JdbcScopedTransactions implements ScopedTransactions {
     }
 
     @Override
+    public <T> T withInquiryToken(String tokenHash, Supplier<T> work) {
+        return run(true, r -> r.bindInquiryToken(tokenHash), work);
+    }
+
+    @Override
+    public <T> T withInquiryEmail(String email, Supplier<T> work) {
+        return run(true, r -> r.bindInquiryLookup(email), work);
+    }
+
+    @Override
     public <T> T forMaintenance(Supplier<T> work) {
         return run(true, RlsSession::bindMaintenance, work);
     }

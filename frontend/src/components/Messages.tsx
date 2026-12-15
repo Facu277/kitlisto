@@ -11,7 +11,7 @@ import {
   buyerThread,
   MAX_MESSAGE_LENGTH,
   type MessageAuthor,
-  type MessageThread,
+  type OrderMessage,
 } from "@/lib/messages";
 
 const PRIMARY = "rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50";
@@ -39,15 +39,61 @@ function api(side: Side) {
       };
 }
 
+/** Llamadas de una conversación (pedido o consulta), vista por una de las partes. */
+export interface ConversationCalls {
+  load: () => Promise<ConversationThread>;
+  post: (body: string) => Promise<OrderMessage>;
+  read: () => Promise<void>;
+}
+
+/** Lo común a la conversación de un pedido y a la de una consulta. */
+export interface ConversationThread {
+  messages: OrderMessage[];
+  unread: number;
+  writable: boolean;
+  writableUntil?: string | null;
+}
+
+interface ConversationProps {
+  calls: ConversationCalls;
+  own: MessageAuthor;
+  otherLabel: string;
+  writeLabel: string;
+  /** Cambia cuando hay que recargar (otro pedido o consulta, o un cambio de estado). */
+  reloadKey: string;
+  emptyText: string;
+  closedText: string;
+}
+
 /**
  * Conversación del pedido. Solo texto (React lo escapa; nunca se interpreta como HTML). Al abrirla se marca como leída.
  * Los avisos por email nunca incluyen el texto.
  */
 export function OrderConversation({ side }: { side: Side }) {
-  const own: MessageAuthor = side.kind === "buyer" ? "BUYER" : "BOOKSTORE";
-  const other = side.kind === "buyer" ? "Librería" : "Comprador";
-  const key = side.kind === "buyer" ? side.token : side.orderId;
-  const [thread, setThread] = useState<MessageThread | null>(null);
+  return (
+    <Conversation
+      calls={api(side)}
+      own={side.kind === "buyer" ? "BUYER" : "BOOKSTORE"}
+      otherLabel={side.kind === "buyer" ? "Librería" : "Comprador"}
+      writeLabel={side.kind === "buyer" ? "Escribir a la librería" : "Escribir al comprador"}
+      reloadKey={side.kind === "buyer" ? side.token : side.orderId}
+      emptyText="Todavía no hay mensajes. Usalos solo para coordinar este pedido; no compartas datos de alumnos."
+      closedText="La conversación está cerrada: pasaron 30 días desde que se cerró el pedido."
+    />
+  );
+}
+
+/** Conversación genérica: lista de mensajes de texto y formulario mientras esté abierta. */
+export function Conversation({
+  calls,
+  own,
+  otherLabel,
+  writeLabel,
+  reloadKey,
+  emptyText,
+  closedText,
+}: ConversationProps) {
+  const [thread, setThread] = useState<ConversationThread | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -55,7 +101,6 @@ export function OrderConversation({ side }: { side: Side }) {
   const fieldId = useId();
 
   const load = useCallback(() => {
-    const calls = api(side);
     let active = true;
     calls
       .load()
@@ -70,8 +115,8 @@ export function OrderConversation({ side }: { side: Side }) {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- se recarga por pedido (key), no por identidad del objeto
-  }, [key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- se recarga por reloadKey, no por identidad del objeto
+  }, [reloadKey]);
 
   useEffect(() => load(), [load]);
 
@@ -82,7 +127,7 @@ export function OrderConversation({ side }: { side: Side }) {
     if (!body) return setError("Escribí un mensaje.");
     setSending(true);
     try {
-      const message = await api(side).post(body);
+      const message = await calls.post(body);
       setThread((t) => (t ? { ...t, messages: [...t.messages, message], unread: 0 } : t));
       setText("");
     } catch (err) {
@@ -107,11 +152,7 @@ export function OrderConversation({ side }: { side: Side }) {
           Cargando mensajes…
         </p>
       )}
-      {thread && thread.messages.length === 0 && (
-        <p className="text-sm text-slate-600">
-          Todavía no hay mensajes. Usalos solo para coordinar este pedido; no compartas datos de alumnos.
-        </p>
-      )}
+      {thread && thread.messages.length === 0 && <p className="text-sm text-slate-600">{emptyText}</p>}
       {thread && thread.messages.length > 0 && (
         <ol className="space-y-2" aria-label="Conversación">
           {thread.messages.map((m) => (
@@ -122,7 +163,7 @@ export function OrderConversation({ side }: { side: Side }) {
               }`}
             >
               <p className="text-xs text-slate-600">
-                {m.author === own ? "Vos" : other} · {formatDateTime(m.createdAt)}
+                {m.author === own ? "Vos" : otherLabel} · {formatDateTime(m.createdAt)}
               </p>
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
             </li>
@@ -132,7 +173,7 @@ export function OrderConversation({ side }: { side: Side }) {
       {thread && thread.writable && (
         <form onSubmit={onSubmit} className="space-y-2">
           <label htmlFor={fieldId} className="text-sm font-medium">
-            Escribir {side.kind === "buyer" ? "a la librería" : "al comprador"}
+            {writeLabel}
           </label>
           <textarea
             id={fieldId}
@@ -153,11 +194,7 @@ export function OrderConversation({ side }: { side: Side }) {
           </div>
         </form>
       )}
-      {thread && !thread.writable && (
-        <p className="text-sm text-slate-600">
-          La conversación está cerrada: pasaron 30 días desde que se cerró el pedido.
-        </p>
-      )}
+      {thread && !thread.writable && <p className="text-sm text-slate-600">{closedText}</p>}
       {error && (
         <p role="alert" className="text-red-700">
           {error}

@@ -175,6 +175,10 @@ class SecurityConfiguration {
                             "/api/v1/orders/link-resend", "/api/v1/orders/current/messages",
                             "/api/v1/orders/current/messages/read").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/current/messages").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/conversations", "/api/v1/conversations/current/messages",
+                            "/api/v1/conversations/current/read", "/api/v1/conversations/current/close",
+                            "/api/v1/conversations/link-resend").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/conversations/current").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/current").permitAll();
                     if (apiDocsEnabled) { // solo perfil local (application-local.yml)
                         auth.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**").permitAll();

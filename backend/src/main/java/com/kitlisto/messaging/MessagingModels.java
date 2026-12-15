@@ -25,6 +25,45 @@ public final class MessagingModels {
     public record UnreadByOrder(UUID orderId, int unread) {
     }
 
+    public static final String OPEN = "OPEN";
+    public static final String CLOSED = "CLOSED";
+
+    /** Consulta de un comprador invitado sobre una oferta (sin pedido). Nombre y email son null si se anonimizo. */
+    public record Inquiry(UUID id, UUID tenantId, UUID offerId, String offerTitle, String sellerName, String status,
+                          String buyerName, String buyerEmail, Instant createdAt, Instant lastActivityAt,
+                          Instant closedAt, boolean anonymized, long buyerReadSeq, long bookstoreReadSeq,
+                          UUID idempotencyKey) {
+
+        public boolean open() {
+            return OPEN.equals(status);
+        }
+    }
+
+    public record InquiryView(Inquiry inquiry, List<Message> messages, int unread) {
+    }
+
+    public record InquirySummary(Inquiry inquiry, int unread) {
+    }
+
+    public record NewInquiry(UUID offerId, String buyerName, String buyerEmail, String body, UUID idempotencyKey) {
+
+        @Override
+        public String toString() {
+            return "NewInquiry[***]";
+        }
+    }
+
+    public record CreatedInquiry(InquiryView view, String accessToken, boolean replayed) {
+
+        @Override
+        public String toString() {
+            return "CreatedInquiry[***]";
+        }
+    }
+
+    record Due(UUID id, UUID tenantId) {
+    }
+
     record Conversation(UUID id, UUID tenantId, UUID orderId, long buyerReadSeq, long bookstoreReadSeq) {
     }
 }

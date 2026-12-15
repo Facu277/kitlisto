@@ -23,6 +23,7 @@ import {
 } from "@/lib/marketplace";
 import { CATEGORY_LABELS, formatDate, listTitle } from "@/lib/school-lists";
 import { PROVINCE_LABELS, type Province } from "@/lib/stores";
+import { InquiryForm } from "./Inquiries";
 import { OrderForm } from "./Orders";
 
 type Load<T> = { kind: "loading" } | { kind: "ready"; data: T } | { kind: "error"; notFound: boolean };
@@ -473,6 +474,7 @@ export function PublicOffer({ offerId }: { offerId: string }) {
       </section>
 
       <OrderForm detail={state.data} />
+      <InquiryForm offerId={offer.id} sellerName={offer.seller.name} />
 
       <section aria-labelledby="kit" className="space-y-2">
         <h2 id="kit" className="text-lg font-semibold">
