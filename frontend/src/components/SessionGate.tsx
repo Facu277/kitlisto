@@ -26,7 +26,7 @@ export function navLinks(me: Me): { href: string; label: string }[] {
       { href: "/institution/lists", label: "Listas" },
     ];
   }
-  return [
+  const links = [
     { href: "/", label: "Inicio" },
     { href: "/catalog", label: "Catálogo" },
     { href: "/stores", label: "Sucursales" },
@@ -35,6 +35,7 @@ export function navLinks(me: Me): { href: string; label: string }[] {
     { href: "/orders", label: "Pedidos" },
     { href: "/inquiries", label: "Consultas" },
   ];
+  return me.role === "BOOKSTORE_OWNER" ? [...links, { href: "/plan", label: "Plan" }] : links;
 }
 
 type State = { kind: "loading" } | { kind: "ready"; me: Me } | { kind: "error" };

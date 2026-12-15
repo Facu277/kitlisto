@@ -39,7 +39,7 @@ class ModularityTests {
         assertThat(dependenciesOf("tenancy")).isEmpty();
         assertThat(dependenciesOf("audit")).isSubsetOf("tenancy", "shared");
         // identity: administracion de plataforma (6a, invitacion por email) y moderacion de denuncias (6b, messaging).
-        assertThat(dependenciesOf("identity")).isSubsetOf("tenancy", "audit", "shared", "providers", "messaging");
+        assertThat(dependenciesOf("identity")).isSubsetOf("tenancy", "audit", "shared", "providers", "messaging", "orders");
         assertThat(dependenciesOf("catalog")).isSubsetOf("tenancy", "audit", "shared");
         assertThat(dependenciesOf("academics")).isSubsetOf("tenancy", "audit", "shared");
         assertThat(dependenciesOf("stores")).isSubsetOf("tenancy", "audit", "shared");

@@ -22,7 +22,12 @@ describe("navegación según el tipo de cuenta", () => {
       "/offers",
       "/orders",
       "/inquiries",
+      "/plan",
     ]);
+    // El plan solo lo ve el propietario; el personal no.
+    expect(navLinks({ ...SYNTHETIC_ME, role: "BOOKSTORE_STAFF" } as unknown as Me).map((l) => l.href)).not.toContain(
+      "/plan",
+    );
     expect(navLinks(institutionMe() as Me).map((l) => l.href)).toEqual([
       "/",
       "/institution/structure",

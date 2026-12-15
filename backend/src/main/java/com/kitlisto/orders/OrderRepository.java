@@ -211,6 +211,14 @@ class OrderRepository {
                 .param(tenantId).param(key).query(PAYMENT).optional();
     }
 
+    /** Comision simulada de un pago online aprobado: una sola vez (no se reescribe si cambia la tasa). */
+    void recordCommission(UUID tenantId, UUID paymentId, BigDecimal rate, Instant approvedAt) {
+        jdbc.sql("UPDATE order_payment SET approved_at = ?, commission_rate = ?, "
+                        + "commission_amount = round(amount * ? / 100, 2) WHERE id = ? AND tenant_id = ? "
+                        + "AND kind = 'ONLINE' AND status = 'APPROVED' AND commission_rate IS NULL")
+                .param(utc(approvedAt)).param(rate).param(rate).param(paymentId).param(tenantId).update();
+    }
+
     Payment updatePayment(UUID tenantId, UUID id, String status, Instant refundedAt) {
         return jdbc.sql("UPDATE order_payment SET status = ?, refunded_at = ? WHERE id = ? AND tenant_id = ? RETURNING "
                         + PAYMENT_COLUMNS)

@@ -90,7 +90,8 @@ export type MissingCode =
   | "STORE_MISSING"
   | "PAYMENT_MISSING"
   | "VALIDITY_MISSING"
-  | "VALIDITY_EXPIRED";
+  | "VALIDITY_EXPIRED"
+  | "ONLINE_NOT_IN_PLAN";
 
 export const MISSING_LABELS: Record<MissingCode, string> = {
   LIST_UNAVAILABLE: "La lista escolar ya no está disponible.",
@@ -104,6 +105,7 @@ export const MISSING_LABELS: Record<MissingCode, string> = {
   PAYMENT_MISSING: "Falta elegir al menos una forma de cobro.",
   VALIDITY_MISSING: "Falta la fecha de fin de la vigencia.",
   VALIDITY_EXPIRED: "La vigencia ya terminó.",
+  ONLINE_NOT_IN_PLAN: "El pago online es del plan Pro: desactivalo para publicar con el plan Básico.",
 };
 
 export interface Readiness {

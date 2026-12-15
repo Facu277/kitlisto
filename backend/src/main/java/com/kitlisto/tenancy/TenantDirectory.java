@@ -10,4 +10,10 @@ public interface TenantDirectory {
      * estado concurrente (suspension) espera a que termine el caso de uso que lo consulto.
      */
     boolean isActiveTenantVerified();
+
+    /**
+     * Plan del tenant (6c), leido en la transaccion de quien llama, ya fijada a ese tenant. Si no se ve la fila
+     * (otro tenant) se asume BASICO, el mas restrictivo.
+     */
+    TenantPlan plan(UUID tenantId);
 }

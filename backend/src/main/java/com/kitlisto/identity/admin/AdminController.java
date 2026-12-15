@@ -8,7 +8,9 @@ import com.kitlisto.identity.admin.AdminService.TenantDetail;
 import com.kitlisto.identity.security.PlatformAdminPrincipal;
 import com.kitlisto.shared.PageResult;
 import com.kitlisto.shared.SafeText;
+import com.kitlisto.tenancy.TenantPlan;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -31,8 +33,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 /** Administracion de la plataforma (6a). Solo PLATFORM_ADMIN con segundo factor confirmado. */
@@ -60,10 +66,46 @@ public class AdminController {
     public record StatusChangeRequest(@NotNull Reason reason, @Size(max = 300) @SafeText String note) {
     }
 
-    private final AdminService admin;
+    public record PlanChangeRequest(@NotNull TenantPlan plan, @NotNull Reason reason,
+                                    @Size(max = 300) @SafeText String note) {
+    }
 
-    public AdminController(AdminService admin) {
+    private final AdminService admin;
+    private final CommissionReportService commissions;
+
+    public AdminController(AdminService admin, CommissionReportService commissions) {
         this.admin = admin;
+        this.commissions = commissions;
+    }
+
+    @GetMapping("/commissions")
+    @PreAuthorize(ADMIN)
+    @Operation(summary = "Comisión simulada por librería en un mes (AAAA-MM, hora de Argentina); no hay cobros")
+    public CommissionReportResponse commissions(@AuthenticationPrincipal PlatformAdminPrincipal me,
+                                                      @RequestParam(required = false)
+                                                      @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month) {
+        YearMonth target = month == null ? YearMonth.now(CommissionReportService.ZONE) : YearMonth.parse(month);
+        CommissionReportService.Report r = commissions.month(me.userId(), target);
+        return new CommissionReportResponse(r.month().toString(), r.currentRate().toPlainString(),
+                r.accounts().stream().map(a -> new AccountCommissionResponse(a.accountId(), a.accountName(), a.plan(),
+                        a.payments(), money(a.collected()), money(a.commission()))).toList(),
+                r.payments(), money(r.collected()), money(r.commission()));
+    }
+
+    /** Montos como texto con 2 decimales (convencion de la API). Solo montos y cantidades, sin pedidos. */
+    public record CommissionReportResponse(String month, @Schema(type = "string") String currentRate,
+                                           List<AccountCommissionResponse> accounts, int payments,
+                                           @Schema(type = "string") String collected,
+                                           @Schema(type = "string") String commission) {
+    }
+
+    public record AccountCommissionResponse(UUID accountId, String accountName, String plan, int payments,
+                                            @Schema(type = "string") String collected,
+                                            @Schema(type = "string") String commission) {
+    }
+
+    private static String money(BigDecimal value) {
+        return value.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     @GetMapping("/tenants")
@@ -94,6 +136,14 @@ public class AdminController {
     @Operation(summary = "Detalle de la cuenta y sus usuarios")
     public TenantDetail tenant(@AuthenticationPrincipal PlatformAdminPrincipal me, @PathVariable UUID id) {
         return admin.tenant(me.userId(), id);
+    }
+
+    @PostMapping(path = "/tenants/{id}/plan", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize(ADMIN)
+    @Operation(summary = "Cambia el plan simulado de una librería (BASICO o PRO); no hay cobros")
+    public TenantDetail plan(@AuthenticationPrincipal PlatformAdminPrincipal me, @PathVariable UUID id,
+                             @Valid @RequestBody PlanChangeRequest body) {
+        return admin.changePlan(me.userId(), id, body.plan(), body.reason(), body.note());
     }
 
     @PostMapping(path = "/tenants/{id}/verify", consumes = MediaType.APPLICATION_JSON_VALUE)

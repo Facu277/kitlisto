@@ -76,7 +76,7 @@ class MarketplaceRepository {
 
     private static final String CARD_SELECT = """
             SELECT o.id, o.tenant_id, o.title, o.description, o.price, o.currency, o.deposit_type, o.deposit_value, o.pay_at_store,
-                   o.pay_online, o.available_kits > 0 AS available, o.valid_from, o.valid_until, o.published_at,
+                   (o.pay_online AND b.plan = 'PRO') AS pay_online, o.available_kits > 0 AS available, o.valid_from, o.valid_until, o.published_at,
                    o.list_version_id, b.name AS seller_name, b.slug AS seller_slug,
                    (SELECT count(*) FROM school_list_item si WHERE si.version_id = o.list_version_id AND si.mandatory)
                      AS mandatory_total,
@@ -165,7 +165,7 @@ class MarketplaceRepository {
             sql.append(switch (filter.payment()) {
                 case STORE -> " AND o.pay_at_store";
                 case DEPOSIT -> " AND o.deposit_type IS NOT NULL";
-                case ONLINE -> " AND o.pay_online";
+                case ONLINE -> " AND o.pay_online AND b.plan = 'PRO'";
             });
         }
         if (filter.sellerSlug() != null) {

@@ -14,6 +14,7 @@ import com.kitlisto.offers.OfferModels.DepositType;
 import com.kitlisto.offers.OfferModels.ItemView;
 import com.kitlisto.offers.OfferModels.Line;
 import com.kitlisto.offers.OfferModels.Offer;
+import com.kitlisto.offers.OfferModels.PlanUsage;
 import com.kitlisto.offers.OfferModels.OfferDetail;
 import com.kitlisto.offers.OfferModels.OfferSummary;
 import com.kitlisto.offers.OfferModels.Readiness;
@@ -30,6 +31,8 @@ import com.kitlisto.stores.Store;
 import com.kitlisto.stores.StoreService;
 import com.kitlisto.tenancy.TenantContext;
 import com.kitlisto.tenancy.TenantContextHolder;
+import com.kitlisto.tenancy.TenantDirectory;
+import com.kitlisto.tenancy.TenantPlan;
 import com.kitlisto.tenancy.TenantTransactional;
 import org.springframework.stereotype.Service;
 
@@ -71,9 +74,11 @@ public class OfferService {
     private final StoreService stores;
     private final AuditLog audit;
     private final Clock clock;
+    private final TenantDirectory tenants;
 
     OfferService(OfferRepository offers, MappingService mappings, PublishedListService publishedLists,
-                 ProductLookup products, StoreService stores, AuditLog audit, Clock clock) {
+                 ProductLookup products, StoreService stores, AuditLog audit, Clock clock, TenantDirectory tenants) {
+        this.tenants = tenants;
         this.offers = offers;
         this.mappings = mappings;
         this.publishedLists = publishedLists;
@@ -147,6 +152,10 @@ public class OfferService {
         Offer current = editable(ctx, id, expectedRevision);
         Settings s = normalize(settings);
         validateDeposit(s.deposit(), s.price());
+        if (s.payOnline() && !tenants.plan(ctx.tenantId()).onlinePayments()) {
+            throw new ConflictException(ErrorCodes.PLAN_FEATURE_UNAVAILABLE,
+                    "El pago online está disponible en el plan PRO. Elegí pago en el local o seña.");
+        }
         if (s.validFrom() != null && s.validUntil() != null && s.validUntil().isBefore(s.validFrom())) {
             throw invalid("La fecha de fin de la vigencia no puede ser anterior a la de inicio.");
         }
@@ -213,6 +222,7 @@ public class OfferService {
             throw new ConflictException(ErrorCodes.OFFER_NOT_READY, "A la oferta le faltan datos para publicarse.",
                     Map.of("missing", readiness.missing()));
         }
+        requireRoomForAnotherVisibleOffer(ctx);
         List<Line> lines = offers.lines(ctx.tenantId(), current.id());
         // Sustitutos: las otras opciones activas del articulo (la lista es visible: la oferta esta completa).
         Map<Integer, List<Substitute>> substitutes = new HashMap<>();
@@ -304,12 +314,42 @@ public class OfferService {
             status = OfferModels.EXPIRED;
         } else {
             status = current.availableKits() > 0 ? OfferModels.PUBLISHED : OfferModels.OUT_OF_STOCK;
+            if (OfferModels.EXPIRED.equals(current.status())) {
+                requireRoomForAnotherVisibleOffer(ctx); // reactivar una vencida la vuelve a mostrar
+            }
         }
         Offer updated = offers.updateValidUntil(ctx.tenantId(), current.id(), validUntil, status);
         audit.record(AuditEvent.of("OFFER_VALIDITY_UPDATED", AuditOutcome.SUCCESS, ctx.tenantId(), ctx.userId(),
                 "offer", current.id(), Map.of("from", current.status(), "status", status,
                         "revision", updated.revision())));
         return detail(ctx, updated);
+    }
+
+    // ---------------------------------------------------------------- plan (6c)
+
+    /** Plan de la libreria activa y cuantas ofertas visibles (publicadas o sin stock) tiene. */
+    public PlanUsage planUsage() {
+        TenantContext ctx = TenantContextHolder.require();
+        TenantPlan plan = tenants.plan(ctx.tenantId());
+        return new PlanUsage(plan, offers.countVisible(ctx.tenantId()),
+                plan.unlimited() ? null : plan.maxVisibleOffers());
+    }
+
+    /**
+     * Con BASICO, 409 si ya hay tantas ofertas visibles como admite el plan. Toma el mismo candado por tenant que el
+     * trigger de la base: dos publicaciones simultaneas no superan el limite.
+     */
+    private void requireRoomForAnotherVisibleOffer(TenantContext ctx) {
+        TenantPlan plan = tenants.plan(ctx.tenantId());
+        if (plan.unlimited()) {
+            return;
+        }
+        offers.lockPlanLimit(ctx.tenantId());
+        if (offers.countVisible(ctx.tenantId()) >= plan.maxVisibleOffers()) {
+            throw new ConflictException(ErrorCodes.PLAN_LIMIT_REACHED, "El plan " + plan.name() + " admite hasta "
+                    + plan.maxVisibleOffers() + " ofertas publicadas. Pausá o archivá otra para publicar esta.",
+                    Map.of("limit", plan.maxVisibleOffers()));
+        }
     }
 
     // ---------------------------------------------------------------- reglas internas
@@ -521,6 +561,9 @@ public class OfferService {
         }
         if (!offer.payAtStore() && offer.deposit() == null && !offer.payOnline()) {
             missing.add("PAYMENT_MISSING");
+        }
+        if (offer.payOnline() && !tenants.plan(ctx.tenantId()).onlinePayments()) {
+            missing.add("ONLINE_NOT_IN_PLAN");
         }
         if (offer.validUntil() == null) {
             missing.add("VALIDITY_MISSING");

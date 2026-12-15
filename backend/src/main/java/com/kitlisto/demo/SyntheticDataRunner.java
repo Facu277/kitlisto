@@ -36,6 +36,7 @@ import java.util.UUID;
 class SyntheticDataRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SyntheticDataRunner.class);
+    private static final String PRO_SLUG = "libreria-ejemplo-norte";
     static final int MIN_PASSWORD_LENGTH = 12;
     /** Admin de plataforma sintetico (6a): sin membresia; configura el segundo factor en su primer ingreso. */
     static final String ADMIN_EMAIL = "admin@example.test";
@@ -242,8 +243,11 @@ class SyntheticDataRunner implements ApplicationRunner {
 
         insertUser(ownerId, bookstore.ownerEmail(), bookstore.ownerName());
         insertUser(staffId, bookstore.staffEmail(), bookstore.staffName());
-        jdbc.sql("INSERT INTO tenant (id, name, slug, status, data_origin) VALUES (?, ?, ?, 'VERIFIED', ?)")
-                .param(tenantId).param(bookstore.name()).param(bookstore.slug()).param(DataOrigin.SYNTHETIC).update();
+        // Plan simulado (6c): la libreria norte queda en PRO para mostrar el pago online en la demo.
+        String plan = PRO_SLUG.equals(bookstore.slug()) ? "PRO" : "BASICO";
+        jdbc.sql("INSERT INTO tenant (id, name, slug, status, plan, data_origin) VALUES (?, ?, ?, 'VERIFIED', ?, ?)")
+                .param(tenantId).param(bookstore.name()).param(bookstore.slug()).param(plan)
+                .param(DataOrigin.SYNTHETIC).update();
         insertMembership(tenantId, ownerId, "BOOKSTORE_OWNER");
         insertMembership(tenantId, staffId, "BOOKSTORE_STAFF");
         for (SeedProduct product : bookstore.products()) {

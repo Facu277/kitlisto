@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.kitlisto.tenancy.PlatformTransactions;
+import com.kitlisto.tenancy.TenantPlan;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -155,6 +156,30 @@ public class AdminService {
             metadata.put("reason", reason.name());
             metadata.put("note", blankToNull(note));
             record(adminId, action, tenantId, "tenant", tenantId, metadata);
+            return new TenantDetail(repository.findTenant(tenantId, now).orElseThrow(),
+                    repository.members(tenantId, now));
+        });
+    }
+
+    /**
+     * Cambia el plan simulado de una libreria (6c). Al pasar a BASICO no se tocan las ofertas ya publicadas: solo deja
+     * de poder publicar mas hasta bajar del limite, y el pago online se corta para pedidos nuevos. Sin cobros.
+     */
+    public TenantDetail changePlan(UUID adminId, UUID tenantId, TenantPlan plan, Reason reason, String note) {
+        requireNoteForOther(reason, note);
+        return transactions.asPlatformAdmin(adminId, () -> {
+            Instant now = clock.instant();
+            TenantRow current = repository.lockTenant(tenantId, now).orElseThrow(ResourceNotFoundException::new);
+            if (!"BOOKSTORE".equals(current.kind()) || !repository.changeTenantPlan(tenantId, plan.name())) {
+                throw new ConflictException(ErrorCodes.INVALID_TENANT_TRANSITION,
+                        "El plan se cambia solo en librerías, y tiene que ser distinto del actual.");
+            }
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("from", current.plan());
+            metadata.put("to", plan.name());
+            metadata.put("reason", reason.name());
+            metadata.put("note", blankToNull(note));
+            record(adminId, "ADMIN_TENANT_PLAN_CHANGED", tenantId, "tenant", tenantId, metadata);
             return new TenantDetail(repository.findTenant(tenantId, now).orElseThrow(),
                     repository.members(tenantId, now));
         });

@@ -34,6 +34,9 @@ class PaymentsIT extends AbstractOfferIT {
         admin.update("UPDATE offer SET valid_from = NULL, valid_until = current_date + 60, pay_at_store = ?, "
                 + "deposit_type = ?, deposit_value = ?::numeric, pay_online = ? WHERE id = ?::uuid",
                 payAtStore, depositType, depositValue, online, id);
+        if (online) { // el pago online es del plan PRO (6c)
+            admin.update("UPDATE tenant SET plan = 'PRO' WHERE id = ?", f.store().tenantId());
+        }
         return id;
     }
 

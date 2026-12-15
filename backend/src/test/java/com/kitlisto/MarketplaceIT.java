@@ -157,6 +157,10 @@ class MarketplaceIT extends AbstractOfferIT {
 
         assertThat(ids(offers(v + "&payment=STORE").get("offers"))).containsExactlyInAnyOrder(a, b);
         assertThat(ids(offers(v + "&payment=DEPOSIT").get("offers"))).containsExactly(b);
+        // Pago online: solo librerias con plan PRO (6c); en BASICO no se ofrece aunque la oferta lo tenga marcado.
+        assertThat(ids(offers(v + "&payment=ONLINE").get("offers"))).isEmpty();
+        assertThat(client().get(MARKET + "/offers/" + b).json().get("offer").get("payOnline").asBoolean()).isFalse();
+        admin.update("UPDATE tenant SET plan = 'PRO' WHERE id = ?", f.store().tenantId());
         assertThat(ids(offers(v + "&payment=ONLINE").get("offers"))).containsExactly(b);
         assertThat(ids(offers(v + "&city=ciudad%20ejemplo").get("offers"))).hasSize(2);
         assertThat(ids(offers(v + "&city=Otra").get("offers"))).isEmpty();

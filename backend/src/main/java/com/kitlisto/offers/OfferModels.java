@@ -88,6 +88,10 @@ public final class OfferModels {
     public record Readiness(boolean ready, List<String> missing, int mandatoryMissing) {
     }
 
+    /** Uso del plan (6c). {@code limit} null = sin limite. */
+    public record PlanUsage(com.kitlisto.tenancy.TenantPlan plan, int visibleOffers, Integer limit) {
+    }
+
     /** {@code frozen}: los productos de las lineas son la copia del momento de publicar. */
     public record OfferDetail(Offer offer, PublishedListSummary list, boolean listCurrent, List<UUID> storeIds,
                               List<ItemView> items, BigDecimal suggestedPrice, Readiness readiness, boolean frozen) {

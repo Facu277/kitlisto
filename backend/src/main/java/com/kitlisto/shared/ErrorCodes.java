@@ -61,6 +61,9 @@ public final class ErrorCodes {
     /** 6b: denuncias y moderacion. */
     public static final String CONVERSATION_EMPTY = "CONVERSATION_EMPTY";
     public static final String REPORT_NOT_OPEN = "REPORT_NOT_OPEN";
+    /** 6c: planes simulados. */
+    public static final String PLAN_LIMIT_REACHED = "PLAN_LIMIT_REACHED";
+    public static final String PLAN_FEATURE_UNAVAILABLE = "PLAN_FEATURE_UNAVAILABLE";
     public static final String CSRF_INVALID = "CSRF_INVALID";
     public static final String FORBIDDEN = "FORBIDDEN";
     public static final String UNAUTHENTICATED = "UNAUTHENTICATED";

@@ -25,6 +25,8 @@ cd backend && ./mvnw verify
 #    Admin de plataforma: admin@example.test. En su primer ingreso configura el segundo factor (TOTP) cargando a mano
 #    la clave en una app autenticadora; después entra con contraseña + código y administra cuentas en /admin.
 #    El demo exige KITLISTO_AUDIT_HMAC_KEY y KITLISTO_MFA_KEY (>= 32 caracteres cada una); local y test traen valores de desarrollo.
+#    Planes simulados (6c): BASICO (5 ofertas publicadas, sin pago online) y PRO; el seed deja libreria-ejemplo-norte en PRO.
+#    Comisión simulada sobre pagos online aprobados: KITLISTO_COMMISSION_PERCENT (por defecto 3). No se cobra ni factura.
 KITLISTO_SEED_PASSWORD='<tu-contraseña-local>' ./mvnw spring-boot:run   # perfil local por defecto
 curl http://127.0.0.1:8090/actuator/health
 ```

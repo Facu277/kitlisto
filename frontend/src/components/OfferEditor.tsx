@@ -561,7 +561,7 @@ function SettingsForm({
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={payOnline} onChange={(e) => setPayOnline(e.target.checked)} />
-              Pago online (simulado en este entorno)
+              Pago online (simulado en este entorno; requiere el plan Pro)
             </label>
           </fieldset>
 

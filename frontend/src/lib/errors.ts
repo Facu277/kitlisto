@@ -43,6 +43,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   INVITATION_NOT_PENDING: "La cuenta responsable ya está activa: no hay invitación para reenviar.",
   USER_NOT_MANAGEABLE: "Ese usuario no se puede gestionar desde acá o ya está en ese estado.",
   CONVERSATION_EMPTY: "Todavía no hay mensajes para denunciar.",
+  PLAN_LIMIT_REACHED: "Llegaste al límite de 5 ofertas publicadas del plan Básico. Pausá o archivá otra para publicar esta.",
+  PLAN_FEATURE_UNAVAILABLE: "El pago online está disponible en el plan Pro. Elegí pago en el local o seña.",
   REPORT_NOT_OPEN: "La denuncia ya está resuelta: los mensajes dejaron de estar disponibles.",
   PASSWORD_INVALID: "Revisá la contraseña: la actual debe ser correcta y la nueva tener entre 12 y 128 caracteres.",
   ACCOUNT_RATE_LIMITED: "Demasiados intentos. Esperá unos minutos y volvé a intentar.",

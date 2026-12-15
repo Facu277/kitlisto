@@ -174,6 +174,18 @@ class OfferRepository {
     }
 
     /** Cambia estado y motivo de pausa; {@code publishedAt} no nulo lo actualiza (publicar). Incrementa la revision. */
+    /** Candado por tenant del limite del plan (el mismo que toma el trigger enforce_offer_plan_limit). */
+    void lockPlanLimit(UUID tenantId) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('offer_plan_limit:' || ?::text, 0))")
+                .param(tenantId).query((rs, n) -> 1).list();
+    }
+
+    /** Ofertas visibles en el portal (publicadas o sin stock). */
+    int countVisible(UUID tenantId) {
+        return jdbc.sql("SELECT count(*) FROM offer WHERE tenant_id = ? AND status IN ('PUBLISHED', 'OUT_OF_STOCK')")
+                .param(tenantId).query(Integer.class).single();
+    }
+
     Offer changeStatus(UUID tenantId, UUID id, String status, String pausedReason, Instant publishedAt) {
         return jdbc.sql("UPDATE offer SET status = ?, paused_reason = ?, published_at = COALESCE(?, published_at), "
                         + "revision = revision + 1 WHERE id = ? AND tenant_id = ? RETURNING " + COLUMNS)

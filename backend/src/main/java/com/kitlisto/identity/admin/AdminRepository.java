@@ -31,7 +31,7 @@ class AdminRepository {
                  ELSE 'NONE' END""";
 
     private static final String TENANT_SELECT = """
-            SELECT t.id, t.name, t.slug, t.kind, t.status, t.created_at, t.verified_at,
+            SELECT t.id, t.name, t.slug, t.kind, t.status, t.plan, t.created_at, t.verified_at,
                    u.id AS responsible_id, u.display_name AS responsible_name, u.email AS responsible_email,
                    u.status AS responsible_status, %s AS invitation
               FROM tenant t
@@ -45,7 +45,7 @@ class AdminRepository {
                AND (CAST(:q AS text) IS NULL OR t.name ILIKE CAST(:q AS text) OR t.slug ILIKE CAST(:q AS text))
             """;
 
-    record TenantRow(UUID id, String name, String slug, String kind, String status, Instant createdAt,
+    record TenantRow(UUID id, String name, String slug, String kind, String status, String plan, Instant createdAt,
                      Instant verifiedAt, UUID responsibleId, String responsibleName, String responsibleEmail,
                      String responsibleStatus, String invitation) {
     }
@@ -55,7 +55,7 @@ class AdminRepository {
 
     private static final RowMapper<TenantRow> TENANT = (rs, n) -> new TenantRow(rs.getObject("id", UUID.class),
             rs.getString("name"), rs.getString("slug"), rs.getString("kind"), rs.getString("status"),
-            rs.getTimestamp("created_at").toInstant(),
+            rs.getString("plan"), rs.getTimestamp("created_at").toInstant(),
             rs.getTimestamp("verified_at") == null ? null : rs.getTimestamp("verified_at").toInstant(),
             rs.getObject("responsible_id", UUID.class), rs.getString("responsible_name"),
             rs.getString("responsible_email"), rs.getString("responsible_status"), rs.getString("invitation"));
@@ -153,6 +153,12 @@ class AdminRepository {
                                                   ELSE verified_at END
                          WHERE id = :id AND status IN (:from)""")
                 .param("to", to).param("now", utc(now)).param("id", id).param("from", from).update() == 1;
+    }
+
+    /** Cambia el plan simulado (6c) si es distinto del actual. */
+    boolean changeTenantPlan(UUID id, String plan) {
+        return jdbc.sql("UPDATE tenant SET plan = :plan WHERE id = :id AND kind = 'BOOKSTORE' AND plan <> :plan")
+                .param("plan", plan).param("id", id).update() == 1;
     }
 
     /** Tenant de la membresia del usuario (para auditar en su bitacora), si la tiene. */

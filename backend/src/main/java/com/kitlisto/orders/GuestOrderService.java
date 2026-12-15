@@ -26,6 +26,7 @@ import com.kitlisto.shared.ConflictException;
 import com.kitlisto.shared.ErrorCodes;
 import com.kitlisto.shared.ResourceNotFoundException;
 import com.kitlisto.tenancy.ScopedTransactions;
+import com.kitlisto.tenancy.TenantDirectory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -34,6 +35,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,9 +62,17 @@ public class GuestOrderService {
     private final ObjectProvider<PaymentSimulator> simulator;
     private final OrderNotifier notifier;
 
+    private final TenantDirectory tenants;
+    private final CommissionPolicy commission;
+    private final Clock clock;
+
     GuestOrderService(MarketplaceService marketplace, ScopedTransactions scopes, OrderRepository orders,
                       OrderLifecycle lifecycle, OfferStockLedger stock, EmailSender email, AuditLog audit,
-                      PaymentProvider payments, ObjectProvider<PaymentSimulator> simulator, OrderNotifier notifier) {
+                      PaymentProvider payments, ObjectProvider<PaymentSimulator> simulator, OrderNotifier notifier,
+                      TenantDirectory tenants, CommissionPolicy commission, Clock clock) {
+        this.tenants = tenants;
+        this.commission = commission;
+        this.clock = clock;
         this.notifier = notifier;
         this.payments = payments;
         this.simulator = simulator;
@@ -118,6 +128,10 @@ public class GuestOrderService {
         }
         Reservation reservation = stock.reserve(request.offerId(), request.storeId(), request.quantity(),
                 detail.publishedAt(), ActorType.GUEST);
+        if (OrderModels.ONLINE.equals(request.paymentMethod()) && !tenants.plan(tenantId).onlinePayments()) {
+            throw new ConflictException(ErrorCodes.PLAN_FEATURE_UNAVAILABLE,
+                    "Esta librería no ofrece pago online. Elegí otra forma de pago.");
+        }
         if (!accepts(reservation, request.paymentMethod())) {
             throw new ConflictException(ErrorCodes.OFFER_NOT_ORDERABLE,
                     "Esta oferta no acepta la forma de pago elegida. Elegí otra.");
@@ -211,6 +225,7 @@ public class GuestOrderService {
             Payment payment = orders.insertPayment(locked.tenantId(), locked.id(), kind, locked.payNowAmount(),
                     locked.currency(), idempotencyKey, result.paymentReference(), result.status().name());
             auditPayment(locked, payment);
+            recordCommission(locked, payment);
             Order updated = result.status() == PaymentProvider.Status.APPROVED
                     ? lifecycle.paid(locked, ActorType.GUEST) : locked;
             return lifecycle.detail(updated);
@@ -241,6 +256,7 @@ public class GuestOrderService {
             PaymentProvider.Result result = sim.resolvePending(payment.providerReference(), outcome);
             Payment updated = orders.updatePayment(locked.tenantId(), payment.id(), result.status().name(), null);
             auditPayment(locked, updated);
+            recordCommission(locked, updated);
             Order order = locked;
             if (result.status() == PaymentProvider.Status.APPROVED) {
                 if (OrderModels.AWAITING_PAYMENT.contains(locked.status())) {
@@ -292,6 +308,14 @@ public class GuestOrderService {
             throw new ResourceNotFoundException();
         }
         return sim;
+    }
+
+    /** Fija la comision simulada de un pago online recien aprobado (tasa del momento; no se recalcula despues). */
+    private void recordCommission(Order order, Payment payment) {
+        if (OrderModels.ONLINE.equals(payment.kind())
+                && PaymentProvider.Status.APPROVED.name().equals(payment.status())) {
+            orders.recordCommission(order.tenantId(), payment.id(), commission.rate(), clock.instant());
+        }
     }
 
     private void auditPayment(Order order, Payment payment) {

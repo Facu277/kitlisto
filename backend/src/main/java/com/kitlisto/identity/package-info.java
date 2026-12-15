@@ -8,7 +8,8 @@
  * y las cuentas que crea (usuarios e invitaciones) son de identidad. Opera en modo admin de plataforma de RLS
  * ({@link com.kitlisto.tenancy.PlatformTransactions}) y usa {@code providers} solo para el email de invitacion.
  * La moderacion de denuncias (6b) usa {@link com.kitlisto.messaging.ModerationQueries} dentro de esa transaccion: la
- * base limita al admin a las conversaciones denunciadas y al texto solo con la denuncia abierta.
+ * base limita al admin a las conversaciones denunciadas y al texto solo con la denuncia abierta. El reporte de comision
+ * simulada (6c) usa {@link com.kitlisto.orders.CommissionQueries} del mismo modo.
  */
-@org.springframework.modulith.ApplicationModule(displayName = "Identity", allowedDependencies = {"tenancy", "audit", "shared", "providers", "messaging"})
+@org.springframework.modulith.ApplicationModule(displayName = "Identity", allowedDependencies = {"tenancy", "audit", "shared", "providers", "messaging", "orders"})
 package com.kitlisto.identity;

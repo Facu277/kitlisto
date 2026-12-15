@@ -1,5 +1,6 @@
 import { apiRequest } from "@/lib/api";
 import type { PageResult } from "@/lib/catalog";
+import type { Plan } from "@/lib/plans";
 import type { AdminMe } from "@/lib/session";
 
 /** Administración de la plataforma (Fase 6a). Solo para PLATFORM_ADMIN con segundo factor; el backend lo impone. */
@@ -49,6 +50,8 @@ export interface AdminTenant {
   slug: string;
   kind: AccountKind;
   status: AccountStatus;
+  /** Plan simulado (6c); en instituciones no se usa. */
+  plan: Plan;
   createdAt: string;
   verifiedAt: string | null;
   responsibleId: string | null;

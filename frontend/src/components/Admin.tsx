@@ -33,6 +33,7 @@ import {
 import { ApiError } from "@/lib/api";
 import type { PageResult } from "@/lib/catalog";
 import { errorMessage } from "@/lib/errors";
+import { PLAN_LABELS, changeTenantPlan, type Plan } from "@/lib/plans";
 import { getMe, isPlatformAdmin, logout, type AdminMe } from "@/lib/session";
 
 const INPUT =
@@ -128,6 +129,9 @@ export function AdminGate({ children }: { children: ReactNode }) {
                 </Link>
                 <Link href="/admin/reports" className="hover:underline">
                   Denuncias
+                </Link>
+                <Link href="/admin/commissions" className="hover:underline">
+                  Comisiones
                 </Link>
                 <Link href="/admin/audit" className="hover:underline">
                   Auditoría
@@ -614,7 +618,11 @@ function ReasonForm({
   );
 }
 
-type Pending = { kind: "tenant"; action: TenantAction } | { kind: "user"; member: AdminMember } | null;
+type Pending =
+  | { kind: "tenant"; action: TenantAction }
+  | { kind: "user"; member: AdminMember }
+  | { kind: "plan"; plan: Plan }
+  | null;
 
 /** Detalle de una cuenta: estado, responsable, usuarios y acciones auditadas. */
 export function TenantDetailPanel({ id }: { id: string }) {
@@ -697,6 +705,36 @@ export function TenantDetailPanel({ id }: { id: string }) {
             </button>
           ) : null}
         </div>
+        {tenant.kind === "BOOKSTORE" && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <span>
+              Plan <strong>{PLAN_LABELS[tenant.plan]}</strong> (simulado, sin cobros)
+            </span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setPending({ kind: "plan", plan: tenant.plan === "PRO" ? "BASICO" : "PRO" })}
+              className={SECONDARY}
+            >
+              {tenant.plan === "PRO" ? "Pasar a Básico" : "Pasar a Pro"}
+            </button>
+          </div>
+        )}
+        {pending?.kind === "plan" && (
+          <ReasonForm
+            label={`Cambiar al plan ${PLAN_LABELS[pending.plan]}`}
+            busy={busy}
+            onCancel={() => setPending(null)}
+            onSubmit={(reason, note) =>
+              run(
+                () => changeTenantPlan(id, pending.plan, reason, note),
+                pending.plan === "BASICO"
+                  ? "Plan actualizado. Las ofertas ya publicadas siguen; no podrá publicar más de 5 ni cobrar online."
+                  : "Plan actualizado.",
+              )
+            }
+          />
+        )}
         {tenant.status === "SUSPENDED" && (
           <p className="mt-2 text-sm text-slate-700">
             Sus usuarios no pueden ingresar y sus ofertas no aparecen en el portal. Los pedidos abiertos siguen visibles
