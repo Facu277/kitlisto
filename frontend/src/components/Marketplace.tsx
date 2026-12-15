@@ -21,9 +21,11 @@ import {
   type PublicList,
   type PublicOfferDetail,
 } from "@/lib/marketplace";
-import { CATEGORY_LABELS, formatDate, listTitle } from "@/lib/school-lists";
+import { formatDate, listTitle } from "@/lib/school-lists";
 import { PROVINCE_LABELS, type Province } from "@/lib/stores";
+import { paymentOptions } from "@/lib/orders";
 import { InquiryForm } from "./Inquiries";
+import { CoverageBar, KitContents, coverageText } from "./KitContents";
 import { OrderForm } from "./Orders";
 
 type Load<T> = { kind: "loading" } | { kind: "ready"; data: T } | { kind: "error"; notFound: boolean };
@@ -52,9 +54,9 @@ function Loading({ text }: { text: string }) {
 /** Aviso de vendedor: la librería vende; KitListo publica. No afirma exenciones legales. */
 export function SellerNotice({ sellerName }: { sellerName: string }) {
   return (
-    <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-      Vende: <strong>{sellerName}</strong>. La librería es la vendedora y responde por los productos, el precio y el
-      retiro. KitListo es la plataforma que publica la oferta.
+    <p className="max-w-[70ch] text-sm text-slate-600">
+      Vende: <strong className="text-grafito">{sellerName}</strong>. La librería es la vendedora y responde por los
+      productos, el precio y el retiro. KitListo es la plataforma que publica la oferta.
     </p>
   );
 }
@@ -248,6 +250,8 @@ export function ListOffers({ versionId }: { versionId: string }) {
     setFilters(next);
   }
 
+  const activeFilters = [filters.payment, filters.seller, filters.city, filters.inStock].filter(Boolean).length;
+
   function toggle(id: string, checked: boolean) {
     setSelected((current) => (checked ? [...current, id].slice(0, MAX_COMPARE) : current.filter((x) => x !== id)));
   }
@@ -270,71 +274,77 @@ export function ListOffers({ versionId }: { versionId: string }) {
           >
             ← {data.list.institutionName}
           </Link>
-          <h1 className="text-2xl font-semibold">{listLabel(data.list)}</h1>
+          <h1 className="text-3xl sm:text-4xl">{listLabel(data.list)}</h1>
           <p className="text-slate-600">
-            {data.list.institutionName} · {data.list.itemCount} artículos · versión {data.list.versionNumber}
+            {data.list.institutionName}. La lista tiene {data.list.itemCount} artículos; cada kit muestra cuántos trae.
           </p>
         </div>
       )}
 
-      <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3">
-        <legend className="px-1 text-sm font-medium">Filtrar ofertas</legend>
-        <label className="flex flex-col text-sm">
-          Forma de cobro
-          <select
-            value={filters.payment ?? ""}
-            onChange={(e) =>
-              change({ ...filters, payment: (e.target.value || undefined) as PaymentFilter | undefined })
-            }
-            className={INPUT}
-          >
-            <option value="">Todas</option>
-            {(Object.keys(PAYMENT_LABELS) as PaymentFilter[]).map((p) => (
-              <option key={p} value={p}>
-                {PAYMENT_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col text-sm">
-          Librería
-          <select
-            value={filters.seller ?? ""}
-            onChange={(e) => change({ ...filters, seller: e.target.value || undefined })}
-            className={INPUT}
-          >
-            <option value="">Todas</option>
-            {data?.facets.sellers.map((s) => (
-              <option key={s.slug} value={s.slug}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col text-sm">
-          Ciudad de retiro
-          <select
-            value={filters.city ?? ""}
-            onChange={(e) => change({ ...filters, city: e.target.value || undefined })}
-            className={INPUT}
-          >
-            <option value="">Todas</option>
-            {data?.facets.cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={filters.inStock ?? false}
-            onChange={(e) => change({ ...filters, inStock: e.target.checked || undefined })}
-          />
-          Solo con stock
-        </label>
-      </fieldset>
+      {/* Filtros plegados: casi siempre hay pocas ofertas y no hace falta filtrarlas. */}
+      <details className="group rounded-lg border border-slate-200 bg-white" open={activeFilters > 0}>
+        <summary className="cursor-pointer select-none px-4 py-3 font-medium marker:text-slate-500">
+          Filtrar ofertas{activeFilters > 0 ? ` (${activeFilters} ${activeFilters === 1 ? "activo" : "activos"})` : ""}
+        </summary>
+        <fieldset className="flex flex-wrap items-end gap-3 border-t border-slate-200 px-4 py-3">
+          <legend className="sr-only">Filtrar ofertas</legend>
+          <label className="flex flex-col text-sm">
+            Forma de cobro
+            <select
+              value={filters.payment ?? ""}
+              onChange={(e) =>
+                change({ ...filters, payment: (e.target.value || undefined) as PaymentFilter | undefined })
+              }
+              className={INPUT}
+            >
+              <option value="">Todas</option>
+              {(Object.keys(PAYMENT_LABELS) as PaymentFilter[]).map((p) => (
+                <option key={p} value={p}>
+                  {PAYMENT_LABELS[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col text-sm">
+            Librería
+            <select
+              value={filters.seller ?? ""}
+              onChange={(e) => change({ ...filters, seller: e.target.value || undefined })}
+              className={INPUT}
+            >
+              <option value="">Todas</option>
+              {data?.facets.sellers.map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col text-sm">
+            Ciudad de retiro
+            <select
+              value={filters.city ?? ""}
+              onChange={(e) => change({ ...filters, city: e.target.value || undefined })}
+              className={INPUT}
+            >
+              <option value="">Todas</option>
+              {data?.facets.cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 py-2 text-sm">
+            <input
+              type="checkbox"
+              checked={filters.inStock ?? false}
+              onChange={(e) => change({ ...filters, inStock: e.target.checked || undefined })}
+            />
+            Solo con stock
+          </label>
+        </fieldset>
+      </details>
 
       {loading && <Loading text="Cargando ofertas…" />}
       {error && data && (
@@ -345,43 +355,43 @@ export function ListOffers({ versionId }: { versionId: string }) {
       {!loading && data && data.offers.length === 0 && (
         <p className="text-slate-600">No hay ofertas publicadas para esta lista con esos filtros.</p>
       )}
+      <p className="sr-only" aria-live="polite">
+        Elegí hasta {MAX_COMPARE} ofertas para compararlas ({selected.length} elegidas).
+      </p>
       {!loading && data && data.offers.length > 0 && (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-slate-600" aria-live="polite">
-              Elegí hasta {MAX_COMPARE} ofertas para compararlas ({selected.length} elegidas).
-            </p>
-            {selected.length >= 2 ? (
-              <Link
-                href={`/kits/comparar?ids=${selected.join(",")}`}
-                className="rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800"
+        <ul className="grid gap-4 md:grid-cols-2">
+          {data.offers.map((o) => {
+            const checked = selected.includes(o.id);
+            return (
+              <li
+                key={o.id}
+                className="relative flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 hover:border-sky-300"
               >
-                Comparar ({selected.length})
-              </Link>
-            ) : null}
-          </div>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {data.offers.map((o) => {
-              const checked = selected.includes(o.id);
-              return (
-                <li key={o.id} className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <Link href={`/kits/oferta/${o.id}`} className={`${LINK} text-lg font-medium`}>
-                        {o.title}
-                      </Link>
-                      <p className="text-sm text-slate-600">Vende: {o.seller.name}</p>
-                    </div>
-                    <p className="text-xl font-semibold">{formatPrice(o.price, o.currency)}</p>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    {/* Toda la tarjeta lleva a la oferta. */}
+                    <Link
+                      href={`/kits/oferta/${o.id}`}
+                      className="text-lg font-bold text-grafito after:absolute after:inset-0 after:rounded-xl hover:underline"
+                    >
+                      {o.title}
+                    </Link>
+                    <p className="text-sm text-slate-600">{o.seller.name}</p>
                   </div>
-                  <p className="text-sm">
-                    <Availability available={o.available} /> · {coverage(o)}
+                  <p className="shrink-0 font-display text-2xl font-bold tabular-nums">
+                    {formatPrice(o.price, o.currency)}
                   </p>
-                  <p className="text-sm text-slate-700">{paymentSummary(o)}</p>
-                  <p className="text-sm text-slate-700">
-                    Retiro en {o.pickupCities.join(", ")} · Vigente hasta {formatDate(o.validUntil)}
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium text-slate-800">{coverageText(o)}</p>
+                  <CoverageBar covered={o.mandatoryCovered} total={o.mandatoryTotal} />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <p>
+                    <Availability available={o.available} />
+                    <span className="text-slate-600"> en {o.pickupCities.join(", ")}</span>
                   </p>
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className="relative z-10 flex items-center gap-2 rounded-md px-1 py-1 text-slate-700">
                     <input
                       type="checkbox"
                       aria-label={`Comparar ${o.title}`}
@@ -391,11 +401,34 @@ export function ListOffers({ versionId }: { versionId: string }) {
                     />
                     Comparar
                   </label>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* La comparación aparece solo cuando hay ofertas elegidas, en una barra fija abajo. */}
+      {selected.length > 0 && (
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-grafito px-4 py-3 text-white shadow-lg">
+          <p className="text-sm">
+            {selected.length} de {MAX_COMPARE} elegidas
+            {selected.length < 2 ? ". Elegí otra para comparar." : "."}
+          </p>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setSelected([])} className="text-sm underline underline-offset-4">
+              Quitar
+            </button>
+            {selected.length >= 2 && (
+              <Link
+                href={`/kits/comparar?ids=${selected.join(",")}`}
+                className="rounded-md bg-lapiz px-4 py-2 font-semibold text-grafito hover:bg-amber-300"
+              >
+                Comparar ({selected.length})
+              </Link>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -416,6 +449,8 @@ function ProductLine({ product }: { product: PublicOfferDetail["items"][number][
 /** Detalle público de una oferta: kit, retiro, cobro y vendedor. */
 export function PublicOffer({ offerId }: { offerId: string }) {
   const [state, setState] = useState<Load<PublicOfferDetail>>({ kind: "loading" });
+  // El formulario de reserva se abre a pedido: la oferta se lee primero, sin campos de por medio.
+  const [reserving, setReserving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -445,97 +480,73 @@ export function PublicOffer({ offerId }: { offerId: string }) {
     );
   }
   const { offer, list, stores, items } = state.data;
+  const canReserve = offer.available && paymentOptions(offer).length > 0;
   return (
     <div className="space-y-6">
-      <div>
+      <div className="space-y-2">
         <Link href={`/kits/lista/${list.versionId}`} className="text-sm text-sky-700 hover:underline">
           ← Ofertas de {listLabel(list)}
         </Link>
-        <h1 className="text-2xl font-semibold">{offer.title}</h1>
+        <h1 className="text-3xl sm:text-4xl">{offer.title}</h1>
         <p className="text-slate-600">
-          {list.institutionName} · {listLabel(list)}
+          {list.institutionName}, {listLabel(list)}
         </p>
+        <SellerNotice sellerName={offer.seller.name} />
       </div>
-      <SellerNotice sellerName={offer.seller.name} />
-      <section aria-labelledby="precio" className="space-y-1">
-        <h2 id="precio" className="text-lg font-semibold">
-          Precio y cobro
-        </h2>
-        <p className="text-2xl font-semibold">{formatPrice(offer.price, offer.currency)}</p>
-        <p>
-          <Availability available={offer.available} /> · {coverage(offer)}
-        </p>
-        <p>{paymentSummary(offer)}</p>
-        <p className="text-sm text-slate-600">
-          Vigente {state.data.validFrom ? `desde ${formatDate(state.data.validFrom)} ` : ""}hasta{" "}
-          {formatDate(offer.validUntil)}.
-        </p>
-        {state.data.description && <p className="whitespace-pre-line">{state.data.description}</p>}
-      </section>
 
-      <OrderForm detail={state.data} />
-      <InquiryForm offerId={offer.id} sellerName={offer.seller.name} />
-
-      <section aria-labelledby="kit" className="space-y-2">
-        <h2 id="kit" className="text-lg font-semibold">
-          Qué incluye el kit
-        </h2>
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="min-w-full text-left text-sm">
-            <caption className="sr-only">Artículos de la lista y productos del kit</caption>
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Artículo de la lista
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Producto del kit
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.position} className="border-t border-slate-200 align-top">
-                  <th scope="row" className="px-3 py-2 font-normal">
-                    <div className="font-medium">{item.description}</div>
-                    <div className="text-slate-600">
-                      {CATEGORY_LABELS[item.category]} · {item.mandatory ? "Obligatorio" : "Opcional"} · pide{" "}
-                      {item.requestedQuantity}
-                    </div>
-                    {item.notes && <div className="text-slate-600">{item.notes}</div>}
-                  </th>
-                  <td className="px-3 py-2">
-                    <ProductLine product={item.product} />
-                    {item.product && item.product.substitutes.length > 0 && (
-                      <div className="text-slate-600">
-                        Puede reemplazarse por:{" "}
-                        {item.product.substitutes.map((s) => (s.brand ? `${s.name} (${s.brand})` : s.name)).join(", ")}
-                      </div>
-                    )}
-                  </td>
-                </tr>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="space-y-6">
+          {state.data.description && (
+            <p className="max-w-[70ch] whitespace-pre-line text-slate-700">{state.data.description}</p>
+          )}
+          <KitContents offer={offer} items={items} />
+          <section aria-labelledby="retiro" className="space-y-2">
+            <h2 id="retiro" className="text-xl">
+              Dónde se retira
+            </h2>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {stores.map((s) => (
+                <li key={s.id} className="rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="font-semibold">{s.name}</div>
+                  <div className="text-sm">
+                    {s.addressLine}, {s.city}, {PROVINCE_LABELS[s.province as Province] ?? s.province}
+                  </div>
+                  {s.pickupNotes && <div className="text-sm text-slate-600">{s.pickupNotes}</div>}
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </section>
         </div>
-      </section>
 
-      <section aria-labelledby="retiro" className="space-y-2">
-        <h2 id="retiro" className="text-lg font-semibold">
-          Dónde se retira
-        </h2>
-        <ul className="space-y-2">
-          {stores.map((s) => (
-            <li key={s.id} className="rounded-md border border-slate-200 bg-white p-3">
-              <div className="font-medium">{s.name}</div>
-              <div>
-                {s.addressLine}, {s.city}, {PROVINCE_LABELS[s.province as Province] ?? s.province}
-              </div>
-              {s.pickupNotes && <div className="text-sm text-slate-600">{s.pickupNotes}</div>}
-            </li>
-          ))}
-        </ul>
-      </section>
+        <aside aria-labelledby="precio" className={`space-y-4 ${reserving ? "" : "lg:sticky lg:top-6"}`}>
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-5">
+            <h2 id="precio" className="text-sm font-semibold text-slate-600">
+              Precio del kit
+            </h2>
+            <p className="font-display text-4xl font-bold tabular-nums">{formatPrice(offer.price, offer.currency)}</p>
+            <p>
+              <Availability available={offer.available} />
+            </p>
+            <p className="text-sm text-slate-700">{paymentSummary(offer)}</p>
+            <p className="text-sm text-slate-600">
+              Vigente {state.data.validFrom ? `desde ${formatDate(state.data.validFrom)} ` : ""}hasta{" "}
+              {formatDate(offer.validUntil)}.
+            </p>
+            {canReserve && !reserving && (
+              <button
+                type="button"
+                onClick={() => setReserving(true)}
+                className="mt-2 w-full rounded-md bg-sky-700 px-4 py-3 text-lg font-semibold text-white hover:bg-sky-800"
+              >
+                Reservar este kit
+              </button>
+            )}
+            {!canReserve && <OrderForm detail={state.data} />}
+          </div>
+          {canReserve && reserving && <OrderForm detail={state.data} />}
+          <InquiryForm offerId={offer.id} sellerName={offer.seller.name} />
+        </aside>
+      </div>
     </div>
   );
 }

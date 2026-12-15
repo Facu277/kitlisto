@@ -155,3 +155,26 @@ p {
     scroll-behavior: auto !important;
   }
 }
+
+/* Barra de cobertura del kit (elemento <progress>, sin estilos inline). */
+.kit-progress {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  appearance: none;
+  border: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--color-slate-200);
+}
+.kit-progress::-webkit-progress-bar {
+  background: var(--color-slate-200);
+}
+.kit-progress::-webkit-progress-value {
+  background: var(--color-pizarron);
+  border-radius: 9999px;
+}
+.kit-progress::-moz-progress-bar {
+  background: var(--color-pizarron);
+  border-radius: 9999px;
+}

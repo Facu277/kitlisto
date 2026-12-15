@@ -110,7 +110,10 @@ test("el comprador encuentra el kit en el portal y reserva con seña (pago simul
   await page.getByRole("link", { name: OFFER_TITLE }).click();
   await expect(page.getByText("Vende:")).toContainText("Librería Ejemplo Norte");
   await expect(page.getByText(/^Vigente hasta/)).toHaveText("Vigente hasta 31/03/2027.");
+  // Lo principal es el contenido del kit; la reserva se abre a pedido.
+  await expect(page.getByRole("region", { name: "Qué incluye el kit" })).toBeVisible();
 
+  await page.getByRole("button", { name: "Reservar este kit" }).click();
   await page.getByRole("radio", { name: "Seña ahora y el resto en el local" }).check();
   await page.getByLabel("Nombre y apellido").fill(BUYER_NAME);
   await page.getByLabel("Email").fill(BUYER_EMAIL);

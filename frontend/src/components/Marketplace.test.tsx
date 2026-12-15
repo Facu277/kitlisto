@@ -143,8 +143,10 @@ describe("ListOffers", () => {
     expect(await screen.findByRole("heading", { name: "Inicial · Sala de 4 · 2027" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Kit a" })).toHaveAttribute("href", "/kits/oferta/a");
     expect(screen.getByText("Sin stock")).toBeInTheDocument();
-    expect(screen.getAllByText(/1 de 1 obligatorios · 0 de 1 opcionales/)).toHaveLength(2);
+    expect(screen.getAllByText("Trae el artículo obligatorio y 0 de 1 opcionales")).toHaveLength(2);
 
+    // Los filtros están plegados hasta que se abren.
+    await userEvent.click(screen.getByText("Filtrar ofertas", { selector: "summary" }));
     await userEvent.selectOptions(screen.getByLabelText("Forma de cobro"), "DEPOSIT");
     expect(await screen.findByText(/No hay ofertas publicadas para esta lista/)).toBeInTheDocument();
     expect(calls.map((c) => c.url)).toContain(`${M}/offers?listVersionId=v1&payment=DEPOSIT`);
@@ -184,8 +186,13 @@ describe("PublicOffer", () => {
     expect(await screen.findByRole("heading", { name: "Kit a" })).toBeInTheDocument();
     expect(screen.getByText(/La librería es la vendedora/)).toHaveTextContent("Vende: Librería a.");
     expect(screen.getByText("Pago en el local · Seña 20% · Pago online")).toBeInTheDocument();
-    const kit = screen.getByRole("table", { name: "Artículos de la lista y productos del kit" });
-    expect(within(kit).getByText("Cuaderno A (Marca Ficticia) × 2")).toBeInTheDocument();
+    const kit = screen.getByRole("region", { name: "Qué incluye el kit" });
+    expect(within(kit).getByText("Cuaderno A").closest("p")).toHaveTextContent("Cuaderno A Marca Ficticia× 2");
+    // El formulario de reserva se abre recién al pedirlo: una sola acción principal.
+    expect(screen.queryByLabelText("Nombre y apellido")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reservar este kit" }));
+    expect(screen.getByLabelText("Nombre y apellido")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reservar este kit" })).not.toBeInTheDocument();
     expect(within(kit).getByText("Puede reemplazarse por: Cuaderno B")).toBeInTheDocument();
     expect(within(kit).getByText("No incluido")).toBeInTheDocument();
     expect(screen.getByText("Calle Ficticia 123, Ciudad Ejemplo, Jujuy")).toBeInTheDocument();

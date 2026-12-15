@@ -107,12 +107,16 @@ export function InquiryForm({ offerId, sellerName }: { offerId: string; sellerNa
   if (created) return <InquiryCreated created={created} />;
   if (!open) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <p className="text-sm text-slate-700">¿Tenés una duda sobre este kit antes de pedirlo?</p>
-        <button type="button" onClick={() => setOpen(true)} className={`${SECONDARY} mt-2`}>
+      <p className="px-1 text-sm text-slate-700">
+        ¿Dudas antes de reservar?{" "}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="font-medium text-sky-800 underline underline-offset-4"
+        >
           Hacer una consulta a {sellerName}
         </button>
-      </div>
+      </p>
     );
   }
   return (
