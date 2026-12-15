@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
-import { login } from "@/lib/session";
+import { homeFor, login } from "@/lib/session";
 
 /** Mensajes genéricos: nunca indican si el email existe (el backend responde 401 idéntico en todos los casos). */
 export function loginErrorMessage(error: unknown): string {
@@ -27,6 +27,9 @@ export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [totp, setTotp] = useState("");
+  // Segundo paso solo para admins de plataforma con segundo factor (el backend lo pide con AUTH_MFA_REQUIRED).
+  const [needsCode, setNeedsCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,15 +42,27 @@ export function LoginForm() {
       setError("Completá el email y la contraseña.");
       return;
     }
+    if (needsCode && !/^\d{6}$/.test(totp)) {
+      setError("Ingresá los 6 dígitos de tu app autenticadora.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      router.replace("/");
+      const me = await login(email.trim(), password, needsCode ? totp : undefined);
+      router.replace(homeFor(me));
     } catch (err) {
-      setPassword("");
-      setError(loginErrorMessage(err));
       setSubmitting(false);
+      setTotp("");
+      if (err instanceof ApiError && err.code === "AUTH_MFA_REQUIRED") {
+        setNeedsCode(true);
+        return;
+      }
+      setPassword("");
+      setNeedsCode(false);
+      setError(needsCode && err instanceof ApiError && err.status === 401
+        ? "El código o la contraseña no son correctos. Volvé a ingresarlos."
+        : loginErrorMessage(err));
     }
   }
 
@@ -85,6 +100,26 @@ export function LoginForm() {
           className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30"
         />
       </div>
+      {needsCode && (
+        <div>
+          <label htmlFor="totp" className="mb-1 block text-sm font-medium">
+            Código de verificación
+          </label>
+          <input
+            id="totp"
+            name="totp"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            autoFocus
+            value={totp}
+            onChange={(e) => setTotp(e.target.value.replace(/\D/g, ""))}
+            className="w-full rounded-md border border-slate-300 px-3 py-2 tracking-widest focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+          />
+          <p className="mt-1 text-xs text-slate-600">Los 6 dígitos que muestra tu app autenticadora.</p>
+        </div>
+      )}
       <p role="alert" aria-live="assertive" className="min-h-5 text-sm text-red-700">
         {error}
       </p>

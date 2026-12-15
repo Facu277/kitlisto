@@ -30,6 +30,7 @@ public final class PostgresTestSupport {
     public static final String MIGRATOR_PASSWORD = "kitlisto_migrator_local_only";
     /** Clave HMAC de pruebas (>= 32 caracteres) para perfiles que no traen una por defecto (demo). */
     public static final String AUDIT_HMAC_KEY = "integration-test-audit-hmac-key-0123456789";
+    public static final String MFA_KEY = "integration-test-mfa-key-0123456789abcdef";
 
     private static final PostgreSQLContainer POSTGRES;
     private static JdbcTemplate admin;
@@ -66,6 +67,7 @@ public final class PostgresTestSupport {
         args.add("--spring.flyway.user=" + MIGRATOR_USER);
         args.add("--spring.flyway.password=" + MIGRATOR_PASSWORD);
         args.add("--kitlisto.audit.hmac-key=" + AUDIT_HMAC_KEY);
+        args.add("--kitlisto.identity.mfa-key=" + MFA_KEY);
         return args;
     }
 

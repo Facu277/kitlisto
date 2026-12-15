@@ -2,6 +2,8 @@
 kitlisto:
   audit:
     hmac-key: ${KITLISTO_AUDIT_HMAC_KEY:test-only-audit-hmac-key-0123456789abcdef0123}
+  identity:
+    mfa-key: ${KITLISTO_MFA_KEY:test-only-mfa-key-0123456789abcdef0123456789}
   orders:
     # Las pruebas invocan el mantenimiento a mano con un reloj controlado.
     maintenance:

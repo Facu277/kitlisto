@@ -62,6 +62,17 @@ class ProfilesSecurityIT {
                 .hasStackTraceContaining("KITLISTO_AUDIT_HMAC_KEY");
     }
 
+    @Test
+    void demoWithoutMfaKeyFailsToStartWithoutLeakingValues() {
+        List<String> args = PostgresTestSupport.arguments().stream()
+                .filter(a -> !a.startsWith("--kitlisto.identity.mfa-key=")).toList();
+        assertThatThrownBy(() -> new SpringApplicationBuilder(KitListoApplication.class).web(WebApplicationType.SERVLET)
+                .profiles("demo").run(Stream.concat(args.stream(), Stream.of("--kitlisto.identity.mfa-key=corta"))
+                        .toArray(String[]::new)))
+                .hasStackTraceContaining("KITLISTO_MFA_KEY")
+                .satisfies(ex -> assertThat(stack(ex)).doesNotContain("=corta").doesNotContain(PostgresTestSupport.APP_PASSWORD));
+    }
+
     private static String stack(Throwable t) {
         java.io.StringWriter out = new java.io.StringWriter();
         t.printStackTrace(new java.io.PrintWriter(out));

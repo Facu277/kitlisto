@@ -35,6 +35,9 @@ kitlisto:
   audit:
     # HMAC de identificadores (email) en auditoría. Local/test traen un valor de desarrollo; demo lo exige.
     hmac-key: ${KITLISTO_AUDIT_HMAC_KEY:}
+  identity:
+    # Clave (>= 32 caracteres) que cifra el secreto TOTP de los admins. Local/test traen un valor de desarrollo; demo la exige.
+    mfa-key: ${KITLISTO_MFA_KEY:}
   seed:
     # Usuarios sintéticos (solo perfiles local/demo): se crean únicamente si hay contraseña. Nunca se registra.
     password: ${KITLISTO_SEED_PASSWORD:}

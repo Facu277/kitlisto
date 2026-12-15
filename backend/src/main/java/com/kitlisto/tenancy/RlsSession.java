@@ -48,6 +48,18 @@ public interface RlsSession {
     /** Modo mantenimiento: transaccion de solo lectura con app.maintenance = on, sin tenant ni usuario. */
     void bindMaintenance();
 
+    /**
+     * Modo admin de plataforma (6a): app.platform_admin = on y app.user_id = {@code adminUserId}, sin tenant. La base
+     * solo lo honra si ese usuario es PLATFORM_ADMIN activo ({@code app_is_platform_admin()}).
+     */
+    void bindPlatformAdmin(UUID adminUserId);
+
+    /** Modo enlace de invitacion: ve y marca usada solo la invitacion de ese hash (hex SHA-256), sin tenant. */
+    void bindInvitationToken(String tokenHash);
+
+    /** Si la transaccion actual esta en modo admin de plataforma. */
+    boolean platformAdminBound();
+
     /** Tenant fijado en la transaccion actual, si lo hay (consulta current_setting). */
     java.util.Optional<UUID> currentTenant();
 }

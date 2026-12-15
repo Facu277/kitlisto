@@ -30,12 +30,15 @@ import java.util.Optional;
  *       Si algo cambio, invalida la sesion y la solicitud sigue como anonima (protegidos responden 401).</li>
  *   <li>Publica el TenantContext del hilo (siempre se limpia en finally).</li>
  * </ol>
+ * Sesion de admin de plataforma (6a): vida absoluta de 8 h (la inactividad de 15 min se fija al login), usuario activo
+ * con platform_role y, si la sesion ya paso el segundo factor, que siga activo. No hay TenantContext.
  */
 final class SessionGuardFilter extends OncePerRequestFilter {
 
     static final String CREATED_AT_ATTRIBUTE = SessionAttributes.CREATED_AT;
     static final String MEMBERSHIP_REQUEST_ATTRIBUTE = SessionAttributes.ACTIVE_MEMBERSHIP;
     static final Duration ABSOLUTE_LIFETIME = Duration.ofHours(12);
+    static final Duration ADMIN_ABSOLUTE_LIFETIME = Duration.ofHours(8);
 
     private static final Logger log = LoggerFactory.getLogger(SessionGuardFilter.class);
 
@@ -53,13 +56,23 @@ final class SessionGuardFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof PlatformAdminPrincipal admin) {
+            HttpSession session = request.getSession(false);
+            if (session == null || isPastLifetime(session, ADMIN_ABSOLUTE_LIFETIME)) {
+                reject(request, session, "absolute_lifetime");
+            } else if (!users.isActivePlatformAdmin(admin.userId(), admin.mfaVerified())) {
+                reject(request, session, "admin_changed");
+            }
+            chain.doFilter(request, response);
+            return;
+        }
         if (authentication == null || !(authentication.getPrincipal() instanceof KitListoPrincipal principal)) {
             chain.doFilter(request, response);
             return;
         }
 
         HttpSession session = request.getSession(false);
-        if (session == null || isPastAbsoluteLifetime(session)) {
+        if (session == null || isPastLifetime(session, ABSOLUTE_LIFETIME)) {
             reject(request, session, "absolute_lifetime");
             chain.doFilter(request, response);
             return;
@@ -83,12 +96,12 @@ final class SessionGuardFilter extends OncePerRequestFilter {
         }
     }
 
-    private boolean isPastAbsoluteLifetime(HttpSession session) {
+    private boolean isPastLifetime(HttpSession session, Duration lifetime) {
         Object created = session.getAttribute(CREATED_AT_ATTRIBUTE);
         if (!(created instanceof Long createdAt)) {
             return true; // sesion sin createdAt: no confiable
         }
-        return clock.millis() - createdAt > ABSOLUTE_LIFETIME.toMillis();
+        return clock.millis() - createdAt > lifetime.toMillis();
     }
 
     private void reject(HttpServletRequest request, HttpSession session, String reason) {

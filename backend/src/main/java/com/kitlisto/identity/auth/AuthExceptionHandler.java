@@ -21,6 +21,13 @@ class AuthExceptionHandler {
                         "Credenciales inválidas", "Credenciales inválidas."));
     }
 
+    @ExceptionHandler(MfaRequiredException.class)
+    ResponseEntity<ProblemDetail> mfaRequired() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(ProblemResponses.problem(HttpStatus.UNAUTHORIZED, ErrorCodes.AUTH_MFA_REQUIRED,
+                        "Falta el código de verificación", "Ingresá el código de tu app autenticadora."));
+    }
+
     @ExceptionHandler(TooManyAttemptsException.class)
     ResponseEntity<ProblemDetail> tooMany(TooManyAttemptsException ex) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)

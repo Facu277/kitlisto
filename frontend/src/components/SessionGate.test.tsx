@@ -100,4 +100,13 @@ describe("SessionGate", () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
   });
+
+  it("un admin de plataforma va a su área", async () => {
+    installFakeFetch({
+      "GET /api/v1/auth/me": json(200, { ...SYNTHETIC_ME, membershipId: null, role: "PLATFORM_ADMIN", tenant: null, mfaSetupRequired: false }),
+    });
+    renderGate();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
+    expect(screen.queryByText(/Contenido para/)).not.toBeInTheDocument();
+  });
 });

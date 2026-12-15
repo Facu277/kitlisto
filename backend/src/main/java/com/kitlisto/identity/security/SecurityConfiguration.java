@@ -40,6 +40,7 @@ import java.util.List;
  *   <li>Escrituras del catalogo solo para BOOKSTORE_OWNER ya a nivel de URL (403 antes de validar el cuerpo
  *       o buscar el recurso); {@code @PreAuthorize} lo repite como defensa en profundidad.</li>
  *   <li>{@code /api/v1/bookstore/**} solo roles de libreria; {@code /api/v1/institutions/**} solo INSTITUTION_ADMIN.</li>
+ *   <li>{@code /api/v1/admin/**} solo PLATFORM_ADMIN con segundo factor; el admin no entra a ninguna area de tenant.</li>
  *   <li>CSRF con {@code csrf.spa()} (cookie XSRF-TOKEN legible, cabecera X-XSRF-TOKEN, BREACH) sin exenciones.</li>
  *   <li>Sin formLogin/httpBasic/logout/cors/requestCache de Spring: el login JSON y el logout son propios.</li>
  * </ul>
@@ -180,6 +181,9 @@ class SecurityConfiguration {
                             "/api/v1/conversations/link-resend").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/conversations/current").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/current").permitAll();
+                    // Activacion de cuenta por invitacion (6a): el enlace privado (cabecera) autoriza.
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/account/invitations/current").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/account/invitations/current/accept").permitAll();
                     if (apiDocsEnabled) { // solo perfil local (application-local.yml)
                         auth.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**").permitAll();
                     }
@@ -197,10 +201,18 @@ class SecurityConfiguration {
                     // Pedidos: confirmar y rechazar solo el propietario; preparar/listo/entregado tambien el STAFF.
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/bookstore/orders/*/confirm",
                             "/api/v1/bookstore/orders/*/reject").hasRole("BOOKSTORE_OWNER");
+                    // Admin de plataforma (6a): solo con el segundo factor confirmado; sin acceso a areas de tenant.
+                    auth.requestMatchers("/api/v1/admin/**").hasRole(PlatformAdminPrincipal.ROLE);
+                    auth.requestMatchers("/api/v1/auth/mfa/**").hasRole(PlatformAdminPrincipal.MFA_SETUP_ROLE);
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/account/password").hasAnyRole(PlatformAdminPrincipal.ROLE,
+                            "BOOKSTORE_OWNER", "BOOKSTORE_STAFF", "INSTITUTION_ADMIN");
                     // Cada area solo para su tipo de tenant (ademas de @PreAuthorize en cada metodo).
                     auth.requestMatchers("/api/v1/bookstore/**").hasAnyRole("BOOKSTORE_OWNER", "BOOKSTORE_STAFF");
                     auth.requestMatchers("/api/v1/institutions/**").hasRole("INSTITUTION_ADMIN");
-                    auth.requestMatchers("/api/v1/**").authenticated();
+                    // El resto de la API es de cuentas de tenant (una sesion de admin no entra).
+                    auth.requestMatchers("/api/v1/**").hasAnyRole("BOOKSTORE_OWNER", "BOOKSTORE_STAFF", "INSTITUTION_ADMIN");
                     auth.anyRequest().denyAll();
                 })
                 .addFilterAfter(sessionGuard, SecurityContextHolderFilter.class)

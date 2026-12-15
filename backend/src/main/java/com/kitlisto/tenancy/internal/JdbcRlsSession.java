@@ -116,6 +116,33 @@ class JdbcRlsSession implements RlsSession {
     }
 
     @Override
+    public void bindPlatformAdmin(UUID adminUserId) {
+        requireTransaction();
+        if (adminUserId == null) {
+            throw new IllegalArgumentException("adminUserId requerido");
+        }
+        jdbc.sql("SELECT set_config('app.platform_admin', 'on', true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', ?, true)").param(adminUserId.toString()).query().singleRow();
+    }
+
+    @Override
+    public void bindInvitationToken(String tokenHash) {
+        requireTransaction();
+        if (tokenHash == null || !tokenHash.matches("[0-9a-f]{64}")) {
+            throw new IllegalArgumentException("Hash de enlace invalido");
+        }
+        jdbc.sql("SELECT set_config('app.invitation_token_hash', ?, true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', '', true)").param(tokenHash).query().singleRow();
+    }
+
+    @Override
+    public boolean platformAdminBound() {
+        requireTransaction();
+        return "on".equals(jdbc.sql("SELECT coalesce(current_setting('app.platform_admin', true), '')")
+                .query(String.class).single());
+    }
+
+    @Override
     public Optional<UUID> currentTenant() {
         requireTransaction();
         String value = jdbc.sql("SELECT coalesce(current_setting('app.tenant_id', true), '')")

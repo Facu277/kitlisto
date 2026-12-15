@@ -690,7 +690,7 @@ class DatabaseSecurityIT extends AbstractApiIT {
     // ------------------------------------------------------------------ privilegios minimos de columnas y funciones
 
     @Test
-    void appUserUpdateIsLimitedToPasswordHashColumn() throws Exception {
+    void appUserUpdateIsLimitedToPasswordAndMfaColumnsAndStatusOnlyForPlatformAdmins() throws Exception {
         TestData.Bookstore a = data.createBookstore();
         UUID id = a.owner().id();
         List<String> updatable = admin.queryForList("""
@@ -698,16 +698,108 @@ class DatabaseSecurityIT extends AbstractApiIT {
                  WHERE a.attrelid = 'public.app_user'::regclass AND a.attnum > 0 AND NOT a.attisdropped
                    AND has_column_privilege('kitlisto_app', a.attrelid, a.attnum, 'UPDATE')
                  ORDER BY a.attname""", String.class);
-        assertThat(updatable).containsExactly("password_hash");
+        assertThat(updatable).containsExactly("mfa_enabled_at", "mfa_last_step", "mfa_secret_enc", "password_hash", "status");
         try (Connection c = DbConnections.app()) {
             assertThat(update(c, "UPDATE app_user SET password_hash = password_hash WHERE id = ?", id)).isEqualTo(1);
             assertDenied(c, "UPDATE app_user SET status = 'DISABLED' WHERE id = '" + id + "'");
             assertDenied(c, "UPDATE app_user SET platform_role = 'PLATFORM_ADMIN' WHERE id = '" + id + "'");
             assertDenied(c, "UPDATE app_user SET email = 'x@example.test' WHERE id = '" + id + "'");
-            assertDenied(c, "UPDATE app_user SET status = status");
+            // status: el privilegio existe (6a) pero el trigger solo deja cambiarlo en modo admin de plataforma.
+            assertThat(update(c, "UPDATE app_user SET status = status WHERE id = ?", id)).isEqualTo(1);
         }
         assertThat(admin.queryForObject("SELECT status FROM app_user WHERE id = ?", String.class, id)).isEqualTo("ACTIVE");
         assertThat(admin.queryForObject("SELECT platform_role IS NULL FROM app_user WHERE id = ?", Boolean.class, id)).isTrue();
+    }
+
+    // ------------------------------------------------------------------ modo admin de plataforma (6a)
+
+    private static void bindPlatformAdmin(Connection c, UUID userId) throws SQLException {
+        try (var ps = c.prepareStatement("SELECT set_config('app.platform_admin', 'on', false), "
+                + "set_config('app.user_id', ?, false), set_config('app.tenant_id', '', false)")) {
+            ps.setString(1, userId.toString());
+            ps.execute();
+        }
+    }
+
+    private UUID insertPlatformAdmin() {
+        UUID id = UUID.randomUUID();
+        admin.update("INSERT INTO app_user (id, email, password_hash, display_name, status, platform_role, data_origin) "
+                + "VALUES (?, ?, 'x', 'Admin', 'ACTIVE', 'PLATFORM_ADMIN', 'synthetic')", id,
+                "admin-" + id.toString().substring(0, 8) + "@example.test");
+        return id;
+    }
+
+    @Test
+    void platformAdminModeOnlyOpensForActiveAdminsAndNeverReachesBusinessData() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        data.createProduct(a.tenantId(), "ADM-" + UUID.randomUUID().toString().substring(0, 6), "Producto ficticio");
+        UUID tenantEvent = UUID.randomUUID();
+        UUID platformEvent = UUID.randomUUID();
+        insertAuditRow(tenantEvent, a.tenantId());
+        insertAuditRow(platformEvent, null);
+        UUID adminId = insertPlatformAdmin();
+        UUID otherAdmin = insertPlatformAdmin();
+        try (Connection c = DbConnections.app()) {
+            // El flag con un usuario que no es admin no abre nada.
+            bindPlatformAdmin(c, a.owner().id());
+            assertThat(count(c, "SELECT count(*) FROM audit_log WHERE id IN (?, ?)", tenantEvent, platformEvent)).isZero();
+            assertThat(count(c, "SELECT count(*) FROM account_invitation")).isZero();
+            assertDenied(c, "UPDATE app_user SET status = 'DISABLED' WHERE id = '" + a.staff().id() + "'");
+
+            bindPlatformAdmin(c, adminId);
+            assertThat(count(c, "SELECT count(*) FROM tenant WHERE id = ?", a.tenantId())).isOne();
+            assertThat(count(c, "SELECT count(*) FROM tenant_membership WHERE tenant_id = ?", a.tenantId())).isEqualTo(2);
+            assertThat(count(c, "SELECT count(*) FROM audit_log WHERE id IN (?, ?)", tenantEvent, platformEvent)).isEqualTo(2);
+            for (String table : List.of("product", "offer", "customer_order", "conversation", "message", "store")) {
+                assertThat(count(c, "SELECT count(*) FROM " + table)).as(table).isZero();
+            }
+            assertDenied(c, "INSERT INTO product (tenant_id, sku, name, price, data_origin) VALUES ('"
+                    + a.tenantId() + "', 'ADM-X', 'X', 1, 'synthetic')");
+            assertDenied(c, "UPDATE audit_log SET action = 'X' WHERE id = '" + tenantEvent + "'");
+
+            assertThat(update(c, "UPDATE app_user SET status = 'DISABLED' WHERE id = ?", a.staff().id())).isOne();
+            assertThat(update(c, "UPDATE app_user SET status = 'ACTIVE' WHERE id = ?", a.staff().id())).isOne();
+            assertDenied(c, "UPDATE app_user SET status = 'DISABLED' WHERE id = '" + otherAdmin + "'");
+            assertDenied(c, "UPDATE app_user SET status = 'DISABLED' WHERE id = '" + adminId + "'");
+            assertDenied(c, "INSERT INTO app_user (email, password_hash, display_name, platform_role, data_origin) "
+                    + "VALUES ('real-admin@example.test', 'x', 'X', 'PLATFORM_ADMIN', 'real')");
+            assertDenied(c, "INSERT INTO audit_log (tenant_id, actor_user_id, actor_type, action, data_origin) VALUES ('"
+                    + a.tenantId() + "', '" + otherAdmin + "', 'USER', 'QA', 'synthetic')");
+
+            // Un admin desactivado pierde el modo.
+            admin.update("UPDATE app_user SET status = 'DISABLED' WHERE id = ?", adminId);
+            assertThat(count(c, "SELECT count(*) FROM tenant WHERE id = ?", a.tenantId())).isZero();
+        }
+    }
+
+    @Test
+    void invitationLinkModeOnlySeesAndUsesItsOwnInvitation() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        TestData.Bookstore b = data.createBookstore();
+        UUID adminId = insertPlatformAdmin();
+        String mine = "a".repeat(64);
+        String other = "b".repeat(64);
+        admin.update("DELETE FROM account_invitation WHERE token_hash IN (?, ?)", mine, other);
+        admin.update("INSERT INTO account_invitation (id, user_id, tenant_id, token_hash, expires_at, created_by, "
+                + "data_origin) VALUES (?, ?, ?, ?, now() + interval '1 day', ?, 'synthetic')",
+                UUID.randomUUID(), a.owner().id(), a.tenantId(), mine, adminId);
+        admin.update("INSERT INTO account_invitation (id, user_id, tenant_id, token_hash, expires_at, created_by, "
+                + "data_origin) VALUES (?, ?, ?, ?, now() + interval '1 day', ?, 'synthetic')",
+                UUID.randomUUID(), b.owner().id(), b.tenantId(), other, adminId);
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.invitation_token_hash', '" + mine + "', false)");
+            assertThat(count(c, "SELECT count(*) FROM account_invitation")).isOne();
+            assertThat(count(c, "SELECT count(*) FROM tenant")).as("solo la cuenta de la invitacion").isOne();
+            assertThat(count(c, "SELECT count(*) FROM tenant WHERE id = ?", a.tenantId())).isOne();
+            assertThat(count(c, "SELECT count(*) FROM tenant_membership")).isZero();
+            assertThat(update(c, "UPDATE account_invitation SET used_at = now() WHERE token_hash IN (?, ?)", mine, other))
+                    .isOne();
+            assertDenied(c, "UPDATE account_invitation SET token_hash = '" + other + "' WHERE token_hash = '" + mine + "'");
+            assertDenied(c, "INSERT INTO account_invitation (id, user_id, tenant_id, token_hash, expires_at, created_by, "
+                    + "data_origin) VALUES (gen_random_uuid(), '" + a.owner().id() + "', '" + a.tenantId() + "', '"
+                    + "c".repeat(64) + "', now(), '" + adminId + "', 'synthetic')");
+        }
+        admin.update("DELETE FROM account_invitation WHERE token_hash IN (?, ?)", mine, other);
     }
 
     @Test
@@ -735,8 +827,8 @@ class DatabaseSecurityIT extends AbstractApiIT {
                    AND has_function_privilege('kitlisto_app', p.oid, 'EXECUTE')
                  ORDER BY p.proname""", String.class))
                 .containsExactly("app_current_tenant_id", "app_current_user_id",
-                        "app_inquiry_lookup_email", "app_inquiry_token_hash", "app_is_maintenance",
-                        "app_is_marketplace", "app_is_readable_institution", "app_order_lookup_code",
+                        "app_inquiry_lookup_email", "app_inquiry_token_hash", "app_invitation_token_hash",
+                        "app_is_maintenance", "app_is_marketplace", "app_is_platform_admin", "app_is_readable_institution", "app_order_lookup_code",
                         "app_order_token_hash");
         assertThat(admin.queryForList("""
                 SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace

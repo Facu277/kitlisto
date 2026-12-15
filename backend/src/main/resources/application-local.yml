@@ -8,6 +8,9 @@ kitlisto:
   audit:
     # Valor de desarrollo, no es un secreto real.
     hmac-key: ${KITLISTO_AUDIT_HMAC_KEY:local-dev-only-audit-hmac-key-0123456789abcdef}
+  identity:
+    # Valor de desarrollo, no es un secreto real.
+    mfa-key: ${KITLISTO_MFA_KEY:local-dev-only-mfa-key-0123456789abcdef0123}
 springdoc:
   api-docs:
     enabled: true

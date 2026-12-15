@@ -37,7 +37,9 @@ public interface EmailSender {
         INQUIRY_CREATED("Recibimos tu consulta en KitListo",
                 "La librería te va a responder por KitListo. Con este enlace podés ver la conversación."),
         INQUIRY_LINK_RESENT("Tu enlace para ver la consulta en KitListo",
-                "Pediste un enlace nuevo para ver tu consulta. El enlace anterior ya no funciona.");
+                "Pediste un enlace nuevo para ver tu consulta. El enlace anterior ya no funciona."),
+        ACCOUNT_INVITATION("Te invitaron a administrar una cuenta en KitListo",
+                "Con este enlace definís tu contraseña y activás la cuenta. Vence en 72 horas y se puede usar una sola vez.");
 
         private final String subject;
         private final String text;

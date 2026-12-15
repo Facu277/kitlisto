@@ -6,7 +6,9 @@ import com.kitlisto.audit.AuditLog;
 import com.kitlisto.audit.AuditOutcome;
 import com.kitlisto.audit.AuditPseudonymizer;
 import com.kitlisto.identity.ratelimit.LoginRateLimiter;
+import com.kitlisto.identity.mfa.MfaService;
 import com.kitlisto.identity.security.KitListoPrincipal;
+import com.kitlisto.identity.security.PlatformAdminPrincipal;
 import com.kitlisto.identity.user.AppUser;
 import com.kitlisto.identity.user.UserRepository;
 import com.kitlisto.shared.LogMasking;
@@ -14,6 +16,7 @@ import com.kitlisto.tenancy.ActiveMembership;
 import com.kitlisto.tenancy.MembershipDirectory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.AuthenticatedPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -41,7 +44,8 @@ public class AuthService {
     /** Espera corta por un hueco de hashing: si no hay, 503 con Retry-After en vez de encolar solicitudes. */
     static final long HASH_WAIT_MILLIS = 200;
 
-    public record LoginResult(KitListoPrincipal principal, MeResponse me) {
+    /** {@code principal}: {@link KitListoPrincipal} o {@link PlatformAdminPrincipal}; {@code authority}: su rol. */
+    public record LoginResult(AuthenticatedPrincipal principal, String authority, MeResponse me) {
     }
 
     private final UserRepository users;
@@ -50,18 +54,20 @@ public class AuthService {
     private final LoginRateLimiter limiter;
     private final AuditLog audit;
     private final AuditPseudonymizer pseudonymizer;
+    private final MfaService mfa;
     private final Semaphore hashing = new Semaphore(MAX_CONCURRENT_HASHES);
     /** Hash ficticio generado al arrancar: se usa cuando el usuario no existe para gastar el mismo tiempo. */
     private final String dummyHash;
 
     public AuthService(UserRepository users, MembershipDirectory memberships, PasswordEncoder encoder,
-                       LoginRateLimiter limiter, AuditLog audit, AuditPseudonymizer pseudonymizer) {
+                       LoginRateLimiter limiter, AuditLog audit, AuditPseudonymizer pseudonymizer, MfaService mfa) {
         this.users = users;
         this.memberships = memberships;
         this.encoder = encoder;
         this.limiter = limiter;
         this.audit = audit;
         this.pseudonymizer = pseudonymizer;
+        this.mfa = mfa;
         this.dummyHash = encoder.encode(UUID.randomUUID().toString());
     }
 
@@ -70,6 +76,10 @@ public class AuthService {
     }
 
     public LoginResult login(String rawEmail, String password, ClientInfo client) {
+        return login(rawEmail, password, null, client);
+    }
+
+    public LoginResult login(String rawEmail, String password, String totpCode, ClientInfo client) {
         String email = normalizeEmail(rawEmail);
         String ip = client.rateLimitKey();
 
@@ -92,6 +102,29 @@ public class AuthService {
                 return fail(ip, email, client, user, "invalid_credentials");
             }
             Optional<ActiveMembership> membership = memberships.findActiveByUser(user.id());
+            if (membership.isEmpty() && user.isPlatformAdmin()) {
+                boolean mfaVerified = false;
+                if (user.mfaEnabled()) {
+                    if (totpCode == null) {
+                        // Contrasena correcta sin codigo: no cuenta como fallo (finally libera el intento reservado).
+                        throw new MfaRequiredException();
+                    }
+                    if (!mfa.verifyLogin(user, totpCode)) {
+                        settled = true;
+                        return fail(ip, email, client, user, "invalid_mfa");
+                    }
+                    mfaVerified = true;
+                }
+                if (verification.upgradedHash() != null) {
+                    users.updatePasswordHash(user.id(), verification.upgradedHash());
+                }
+                limiter.recordSuccess(ip, email);
+                settled = true;
+                audit(AuditOutcome.SUCCESS, "AUTH_LOGIN_SUCCEEDED", ActorType.USER, null, user.id(), email, client,
+                        Map.of("platform_admin", true, "mfa", mfaVerified ? "verified" : "setup_pending"));
+                PlatformAdminPrincipal admin = new PlatformAdminPrincipal(user.id(), mfaVerified);
+                return new LoginResult(admin, admin.authority(), toAdminMe(user, mfaVerified));
+            }
             if (membership.isEmpty()) {
                 settled = true;
                 return fail(ip, email, client, user, "no_active_membership");
@@ -104,7 +137,7 @@ public class AuthService {
             ActiveMembership m = membership.get();
             audit(AuditOutcome.SUCCESS, "AUTH_LOGIN_SUCCEEDED", ActorType.USER, m.tenantId(), user.id(), email, client, Map.of());
             KitListoPrincipal principal = new KitListoPrincipal(user.id(), m.membershipId(), m.tenantId(), m.role());
-            return new LoginResult(principal, toMe(user, m));
+            return new LoginResult(principal, m.role().authority(), toMe(user, m));
         } finally {
             if (!settled) {
                 limiter.release(ip, email);
@@ -147,8 +180,13 @@ public class AuthService {
         return users.findById(principal.userId()).map(user -> toMe(user, membership));
     }
 
-    public void auditLogout(KitListoPrincipal principal, ClientInfo client) {
-        audit(AuditOutcome.SUCCESS, "AUTH_LOGOUT", ActorType.USER, principal.tenantId(), principal.userId(), null, client, Map.of());
+    /** Datos de /auth/me de un admin de plataforma ya revalidado. */
+    public Optional<MeResponse> adminMe(PlatformAdminPrincipal principal) {
+        return users.findById(principal.userId()).map(user -> toAdminMe(user, principal.mfaVerified()));
+    }
+
+    public void auditLogout(UUID userId, UUID tenantId, ClientInfo client) {
+        audit(AuditOutcome.SUCCESS, "AUTH_LOGOUT", ActorType.USER, tenantId, userId, null, client, Map.of());
     }
 
     private LoginResult fail(String ip, String email, ClientInfo client, AppUser user, String reason) {
@@ -156,6 +194,11 @@ public class AuthService {
         audit(AuditOutcome.FAILURE, "AUTH_LOGIN_FAILED", ActorType.GUEST, null, user == null ? null : user.id(), email,
                 client, Map.of("reason", reason));
         throw new InvalidCredentialsException();
+    }
+
+    private static MeResponse toAdminMe(AppUser user, boolean mfaVerified) {
+        return new MeResponse(user.id(), user.email(), user.displayName(), null, PlatformAdminPrincipal.ROLE, null,
+                !mfaVerified);
     }
 
     private static MeResponse toMe(AppUser user, ActiveMembership m) {

@@ -16,6 +16,27 @@ export interface Me {
   tenant: { id: string; name: string; slug: string; kind: TenantKind; status: string };
 }
 
+/**
+ * Sesión de un admin de plataforma (6a): sin cuenta ni membresía. `mfaSetupRequired`: todavía debe configurar el
+ * segundo factor; hasta entonces el backend no le da acceso de administración.
+ */
+export interface AdminMe {
+  userId: string;
+  email: string;
+  displayName: string;
+  membershipId: null;
+  role: "PLATFORM_ADMIN";
+  tenant: null;
+  mfaSetupRequired: boolean;
+}
+
+/** Respuesta de /auth/me o del login: cuenta de librería/institución o admin de plataforma. */
+export type AnyMe = Me | AdminMe;
+
+export function isPlatformAdmin(me: AnyMe): me is AdminMe {
+  return me.role === "PLATFORM_ADMIN";
+}
+
 const ROLE_LABELS: Record<TenantRole, string> = {
   BOOKSTORE_OWNER: "Propietario/a",
   BOOKSTORE_STAFF: "Personal",
@@ -36,12 +57,19 @@ export function isVerified(me: Me): boolean {
   return me.tenant.status === "VERIFIED";
 }
 
-export function getMe(): Promise<Me> {
-  return apiRequest<Me>("GET", "/auth/me");
+export function getMe(): Promise<AnyMe> {
+  return apiRequest<AnyMe>("GET", "/auth/me");
 }
 
-export function login(email: string, password: string): Promise<Me> {
-  return apiRequest<Me>("POST", "/auth/login", { email, password });
+/** `totpCode`: solo para admins de plataforma con segundo factor (el backend responde AUTH_MFA_REQUIRED si falta). */
+export function login(email: string, password: string, totpCode?: string): Promise<AnyMe> {
+  return apiRequest<AnyMe>("POST", "/auth/login", totpCode ? { email, password, totpCode } : { email, password });
+}
+
+/** Destino tras iniciar sesión según el tipo de cuenta. */
+export function homeFor(me: AnyMe): string {
+  if (isPlatformAdmin(me)) return "/admin";
+  return "/";
 }
 
 export function logout(): Promise<void> {

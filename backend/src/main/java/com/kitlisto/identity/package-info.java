@@ -3,6 +3,10 @@
  * sesion JDBC, CSRF, cabeceras, deny-by-default). Se mantiene en un solo modulo (en vez de separar
  * {@code security}) porque la cadena de filtros, el principal de sesion y el controlador de auth comparten tipos
  * y solo se exponen hacia afuera por HTTP; el resto de modulos no depende de identity.
+ *
+ * <p>Administracion de plataforma (6a, {@code identity.admin}): vive aca porque la sesion del admin, su segundo factor
+ * y las cuentas que crea (usuarios e invitaciones) son de identidad. Opera en modo admin de plataforma de RLS
+ * ({@link com.kitlisto.tenancy.PlatformTransactions}) y usa {@code providers} solo para el email de invitacion.
  */
-@org.springframework.modulith.ApplicationModule(displayName = "Identity", allowedDependencies = {"tenancy", "audit", "shared"})
+@org.springframework.modulith.ApplicationModule(displayName = "Identity", allowedDependencies = {"tenancy", "audit", "shared", "providers"})
 package com.kitlisto.identity;

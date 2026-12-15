@@ -21,7 +21,10 @@ cd backend && ./mvnw verify
 #    Con KITLISTO_SEED_PASSWORD (>= 12 caracteres, elegida por vos, nunca versionada) se crean usuarios sintéticos:
 #    owner.norte@example.test, staff.norte@example.test, owner.sur@example.test, staff.sur@example.test
 #    e instituciones ficticias: admin.escuela.norte@example.test (VERIFIED, con listas publicadas)
-#    y admin.jardin.sur@example.test (PENDING: no puede publicar)
+#    y admin.jardin.sur@example.test (PENDING: no puede publicar).
+#    Admin de plataforma: admin@example.test. En su primer ingreso configura el segundo factor (TOTP) cargando a mano
+#    la clave en una app autenticadora; después entra con contraseña + código y administra cuentas en /admin.
+#    El demo exige KITLISTO_AUDIT_HMAC_KEY y KITLISTO_MFA_KEY (>= 32 caracteres cada una); local y test traen valores de desarrollo.
 KITLISTO_SEED_PASSWORD='<tu-contraseña-local>' ./mvnw spring-boot:run   # perfil local por defecto
 curl http://127.0.0.1:8090/actuator/health
 ```

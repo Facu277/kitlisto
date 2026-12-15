@@ -1,5 +1,6 @@
 package com.kitlisto.identity.auth;
 
+import com.kitlisto.identity.security.KitListoPrincipal;
 import com.kitlisto.audit.AuditEvent;
 import com.kitlisto.audit.AuditLog;
 import com.kitlisto.audit.AuditOutcome;
@@ -59,6 +60,7 @@ class AuthServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final MembershipDirectory memberships = mock(MembershipDirectory.class);
     private final AuditLog audit = mock(AuditLog.class);
+    private final com.kitlisto.identity.mfa.MfaService mfa = mock(com.kitlisto.identity.mfa.MfaService.class);
     private final AuditPseudonymizer pseudonymizer = value -> "hmac(" + value.length() + ")";
     private final FakeEncoder encoder = new FakeEncoder();
     private final MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
@@ -75,7 +77,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AuthService(users, memberships, encoder, limiter, audit, pseudonymizer);
+        service = new AuthService(users, memberships, encoder, limiter, audit, pseudonymizer, mfa);
         encoder.matchedHashes.clear(); // descarta el uso del constructor (hash ficticio)
     }
 
@@ -90,10 +92,12 @@ class AuthServiceTest {
 
         AuthService.LoginResult result = service.login("  ANA@Example.test ", "Secreta-123", client);
 
-        assertThat(result.principal().userId()).isEqualTo(userId);
-        assertThat(result.principal().tenantId()).isEqualTo(tenantId);
-        assertThat(result.principal().membershipId()).isEqualTo(membershipId);
-        assertThat(result.principal().role()).isEqualTo(TenantRole.BOOKSTORE_OWNER);
+        KitListoPrincipal principal = (KitListoPrincipal) result.principal();
+        assertThat(principal.userId()).isEqualTo(userId);
+        assertThat(principal.tenantId()).isEqualTo(tenantId);
+        assertThat(principal.membershipId()).isEqualTo(membershipId);
+        assertThat(principal.role()).isEqualTo(TenantRole.BOOKSTORE_OWNER);
+        assertThat(result.authority()).isEqualTo("ROLE_BOOKSTORE_OWNER");
         assertThat(result.me().tenant().slug()).isEqualTo("libreria-test");
         ArgumentCaptor<AuditEvent> event = ArgumentCaptor.forClass(AuditEvent.class);
         verify(audit).record(event.capture());
@@ -303,7 +307,7 @@ class AuthServiceTest {
                 return false;
             }
         };
-        AuthService busyService = new AuthService(users, memberships, blocking, new LoginRateLimiter(clock), audit, pseudonymizer);
+        AuthService busyService = new AuthService(users, memberships, blocking, new LoginRateLimiter(clock), audit, pseudonymizer, mfa);
         when(users.findByEmail(any())).thenReturn(Optional.empty());
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(AuthService.MAX_CONCURRENT_HASHES);
         for (int i = 0; i < AuthService.MAX_CONCURRENT_HASHES; i++) {

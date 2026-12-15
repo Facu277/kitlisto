@@ -25,7 +25,7 @@ import java.util.UUID;
 /**
  * Crea 2 librerias ficticias con un OWNER y un STAFF cada una y algunos productos, y 2 instituciones ficticias
  * (una VERIFIED con listas publicadas y en borrador, otra PENDING) con su INSTITUTION_ADMIN, todo con
- * {@code data_origin='synthetic'} y emails {@code @example.test}.
+ * {@code data_origin='synthetic'} y emails {@code @example.test}, y un admin de plataforma sintetico.
  *
  * <p>Solo corre en los perfiles local y demo (nunca si `test` esta activo, aunque se combine) y SOLO si existe {@code KITLISTO_SEED_PASSWORD} (minimo 12 caracteres).
  * La contrasena nunca se registra. Idempotente: si el OWNER de una libreria ya existe, esa libreria se omite
@@ -37,6 +37,8 @@ class SyntheticDataRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SyntheticDataRunner.class);
     static final int MIN_PASSWORD_LENGTH = 12;
+    /** Admin de plataforma sintetico (6a): sin membresia; configura el segundo factor en su primer ingreso. */
+    static final String ADMIN_EMAIL = "admin@example.test";
 
     record SeedProduct(String sku, String name, String description, String price, String category, String brand) {
     }
@@ -153,6 +155,15 @@ class SyntheticDataRunner implements ApplicationRunner {
             }
             tx.executeWithoutResult(status -> create(bookstore));
             log.info("Libreria sintetica '{}' creada", bookstore.slug());
+        }
+        if (emailExists(ADMIN_EMAIL)) {
+            log.info("Admin de plataforma sintetico ya existe: se omite");
+        } else {
+            tx.executeWithoutResult(status -> jdbc.sql("INSERT INTO app_user (id, email, password_hash, display_name, "
+                            + "status, platform_role, data_origin) VALUES (?, ?, ?, ?, 'ACTIVE', 'PLATFORM_ADMIN', ?)")
+                    .param(UUID.randomUUID()).param(ADMIN_EMAIL).param(encoder.encode(seedPassword))
+                    .param("Administración KitListo (ficticia)").param(DataOrigin.SYNTHETIC).update());
+            log.info("Admin de plataforma sintetico creado (debe configurar el segundo factor al entrar)");
         }
         for (SeedInstitution institution : INSTITUTIONS) {
             if (emailExists(institution.adminEmail())) {

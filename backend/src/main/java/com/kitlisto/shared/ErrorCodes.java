@@ -47,6 +47,17 @@ public final class ErrorCodes {
     public static final String INSTITUTION_NOT_VERIFIED = "INSTITUTION_NOT_VERIFIED";
     public static final String AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS";
     public static final String AUTH_RATE_LIMITED = "AUTH_RATE_LIMITED";
+    public static final String AUTH_MFA_REQUIRED = "AUTH_MFA_REQUIRED";
+    public static final String MFA_INVALID = "MFA_INVALID";
+    public static final String MFA_ALREADY_ENABLED = "MFA_ALREADY_ENABLED";
+    public static final String INVITATION_INVALID = "INVITATION_INVALID";
+    public static final String INVITATION_NOT_PENDING = "INVITATION_NOT_PENDING";
+    public static final String PASSWORD_INVALID = "PASSWORD_INVALID";
+    public static final String ACCOUNT_RATE_LIMITED = "ACCOUNT_RATE_LIMITED";
+    public static final String SLUG_TAKEN = "SLUG_TAKEN";
+    public static final String EMAIL_IN_USE = "EMAIL_IN_USE";
+    public static final String INVALID_TENANT_TRANSITION = "INVALID_TENANT_TRANSITION";
+    public static final String USER_NOT_MANAGEABLE = "USER_NOT_MANAGEABLE";
     public static final String CSRF_INVALID = "CSRF_INVALID";
     public static final String FORBIDDEN = "FORBIDDEN";
     public static final String UNAUTHENTICATED = "UNAUTHENTICATED";

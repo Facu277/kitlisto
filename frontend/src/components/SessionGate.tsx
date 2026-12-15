@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
-import { getMe, isInstitution, logout, roleLabel, type Me } from "@/lib/session";
+import { getMe, isInstitution, isPlatformAdmin, logout, roleLabel, type Me } from "@/lib/session";
 
 const SessionContext = createContext<Me | null>(null);
 
@@ -51,7 +51,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
     let active = true;
     getMe()
       .then((me) => {
-        if (active) setState({ kind: "ready", me });
+        if (!active) return;
+        if (isPlatformAdmin(me)) {
+          router.replace("/admin"); // el admin de plataforma tiene su propia área
+        } else {
+          setState({ kind: "ready", me });
+        }
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -127,6 +132,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
               <span className="font-medium">{me.tenant.name}</span>
               <span className="text-slate-500"> · {roleLabel(me.role)}</span>
             </span>
+            <Link href="/account/password" className="hover:underline">
+              Contraseña
+            </Link>
             <button
               type="button"
               onClick={onLogout}

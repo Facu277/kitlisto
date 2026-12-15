@@ -51,7 +51,8 @@ class JdbcAuditLog implements AuditLog {
             if (!bound.get().equals(event.tenantId())) {
                 throw new IllegalStateException("El tenant del evento de auditoria no coincide con el de la transaccion en curso");
             }
-        } else if (event.tenantId() != null) {
+        } else if (event.tenantId() != null && !rls.platformAdminBound()) {
+            // (En modo admin de plataforma el evento conserva el tenant afectado sin cambiar el contexto.)
             rls.bindTenant(event.tenantId(), event.actorUserId());
         }
         jdbc.sql("""

@@ -37,6 +37,14 @@ const ERROR_MESSAGES: Record<string, string> = {
   INQUIRY_LIMIT: "Ya tenés 3 consultas abiertas con esta librería. Seguí la conversación desde sus enlaces.",
   INQUIRY_RATE_LIMITED: "Hiciste muchas consultas seguidas. Esperá un rato y volvé a intentar.",
   ORDER_RATE_LIMITED: "Hiciste muchos pedidos o consultas seguidas. Esperá unos minutos y volvé a intentar.",
+  SLUG_TAKEN: "Ya existe una cuenta con ese identificador. Elegí otro.",
+  EMAIL_IN_USE: "Ese email ya tiene una cuenta en KitListo.",
+  INVALID_TENANT_TRANSITION: "La cuenta no está en un estado que permita ese cambio. Recargá la página.",
+  INVITATION_NOT_PENDING: "La cuenta responsable ya está activa: no hay invitación para reenviar.",
+  USER_NOT_MANAGEABLE: "Ese usuario no se puede gestionar desde acá o ya está en ese estado.",
+  PASSWORD_INVALID: "Revisá la contraseña: la actual debe ser correcta y la nueva tener entre 12 y 128 caracteres.",
+  ACCOUNT_RATE_LIMITED: "Demasiados intentos. Esperá unos minutos y volvé a intentar.",
+  MFA_INVALID: "El código no es válido. Revisá la hora del teléfono y probá con el código actual.",
   INVALID_ORDER_TRANSITION: "Esa acción no está disponible en el estado actual del pedido. Recargá la página.",
 };
 

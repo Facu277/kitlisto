@@ -8,6 +8,9 @@ public final class SessionAttributes {
     /** Atributo de solicitud con la membresia ya revalidada. */
     public static final String ACTIVE_MEMBERSHIP = "kl.activeMembership";
 
+    /** Intentos fallidos de confirmar el segundo factor en esta sesion. */
+    public static final String MFA_ATTEMPTS = "kl.mfaAttempts";
+
     private SessionAttributes() {
     }
 }

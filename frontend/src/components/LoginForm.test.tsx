@@ -103,4 +103,25 @@ describe("LoginForm", () => {
     expect(screen.getByLabelText("Contraseña")).toHaveAttribute("type", "password");
     expect(screen.getByLabelText("Contraseña")).toHaveAttribute("autocomplete", "current-password");
   });
+
+  it("pide el código del segundo factor a un admin y lo lleva a su área", async () => {
+    let attempt = 0;
+    const { calls } = installFakeFetch({
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/auth/login": () =>
+        attempt++ === 0
+          ? problem(401, "AUTH_MFA_REQUIRED")
+          : json(200, { ...SYNTHETIC_ME, membershipId: null, role: "PLATFORM_ADMIN", tenant: null, mfaSetupRequired: false }),
+    });
+    render(<LoginForm />);
+    const user = await fillAndSubmit();
+
+    const code = await screen.findByLabelText("Código de verificación");
+    expect(screen.getByRole("alert")).toHaveTextContent("");
+    await user.type(code, "12a3456");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
+    expect(JSON.parse(calls.at(-1)?.init.body as string)).toEqual({ email: EMAIL, password: PASSWORD, totpCode: "123456" });
+  });
 });

@@ -5,6 +5,7 @@ import com.kitlisto.tenancy.RlsSession;
 import com.kitlisto.tenancy.TenantContext;
 import com.kitlisto.tenancy.TenantContextHolder;
 import com.kitlisto.tenancy.TenantTransactional;
+import com.kitlisto.tenancy.PlatformTransactions;
 import com.kitlisto.tenancy.ScopedTransactions;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -99,6 +100,13 @@ class SecurityArchitectureRulesTest {
             .should().dependOnClassesThat().areAssignableTo(ScopedTransactions.class)
             .because("las transacciones de sistema (sin sesion) solo corresponden a pedidos de invitados, sus mensajes y "
                     + "su mantenimiento; offers solo consulta el tenant fijado");
+
+    static final ArchRule ONLY_IDENTITY_OPENS_PLATFORM_TRANSACTIONS = noClasses()
+            .that().resideOutsideOfPackages("com.kitlisto.identity.admin..", "com.kitlisto.identity.account..",
+                    "com.kitlisto.tenancy..")
+            .should().dependOnClassesThat().areAssignableTo(PlatformTransactions.class)
+            .because("el modo admin de plataforma y el de invitacion solo corresponden a la administracion y a la "
+                    + "activacion de cuentas");
 
     static final ArchRule MARKETPLACE_SERVICES_ARE_MARKETPLACE_TRANSACTIONAL = classes()
             .that().areAnnotatedWith(Service.class).and().resideInAPackage("com.kitlisto.marketplace..")
@@ -207,6 +215,14 @@ class SecurityArchitectureRulesTest {
     }
 
     @Test
+    void onlyAdministrationAndAccountsOpenPlatformTransactions() {
+        ONLY_IDENTITY_OPENS_PLATFORM_TRANSACTIONS.check(production);
+        assertThatThrownBy(() -> ONLY_IDENTITY_OPENS_PLATFORM_TRANSACTIONS.check(fixtures(PlatformOutsideIdentity.class)))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("PlatformOutsideIdentity");
+        assertThat(production.contain("com.kitlisto.identity.admin.AdminService")).isTrue();
+    }
+
+    @Test
     void businessModulesNeverUsePlainTransactional() {
         TENANT_SERVICES_DO_NOT_USE_PLAIN_TRANSACTIONAL.check(production);
         assertThatThrownBy(() -> TENANT_SERVICES_DO_NOT_USE_PLAIN_TRANSACTIONAL.check(fixtures(UsesPlainTransactional.class)))
@@ -279,6 +295,11 @@ class SecurityArchitectureRulesTest {
     @Service
     @MarketplaceTransactional
     static class PublicReadOutsideMarketplace {
+    }
+
+    @SuppressWarnings("unused")
+    static class PlatformOutsideIdentity {
+        private PlatformTransactions platform;
     }
 
     @SuppressWarnings("unused")
