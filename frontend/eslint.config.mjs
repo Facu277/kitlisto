@@ -11,5 +11,5 @@ export default defineConfig([
       "no-console": "error",
     },
   },
-  globalIgnores([".next/**", "out/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", ".next-e2e/**", "out/**", "coverage/**", "next-env.d.ts", "playwright-report/**", "e2e/.artifacts/**"]),
 ]);

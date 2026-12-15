@@ -47,6 +47,21 @@ npm run lint && npm run typecheck && npm test && npm run build
 - La autorización la decide siempre el backend; el frontend solo adapta la interfaz.
 - En local todas las solicitudes llegan al backend desde 127.0.0.1 (el proxy), así que el límite de intentos de login por IP se comparte entre pestañas o navegadores locales.
 
+### Pruebas E2E (Playwright)
+
+```bash
+cd frontend
+npm run e2e        # KITLISTO_E2E_MAVEN_OFFLINE=1 para que Maven no use la red
+```
+
+- Levanta un entorno propio y efímero: Postgres en Docker en el puerto 5435 y en memoria (`infra/docker-compose.e2e.yml`), backend en 8091 y frontend en 3001, compilado en `.next-e2e`. No toca la base de desarrollo (5434) y al terminar apaga todo.
+- La contraseña de los usuarios sintéticos se genera en cada corrida y no se imprime. Al final revisa que los logs del backend y del frontend no contengan datos de prueba sensibles ni líneas `ERROR`.
+- Usa el navegador instalado (Edge en Windows, Chrome en Linux; se puede cambiar con `KITLISTO_E2E_CHANNEL`). No descarga navegadores ni guarda trazas, capturas ni videos.
+- Recorre en orden: la institución publica una lista; la librería asigna productos, arma y publica la oferta; el comprador reserva con seña, prueba un pago rechazado y uno aprobado (simulados) y escribe un mensaje; la librería confirma y responde; otra librería no ve el pedido; el admin entra con TOTP, suspende y reactiva la librería y cambia su plan.
+- En CI corre el job `e2e` después de los jobs backend y frontend, con la salida a internet bloqueada salvo los registros de dependencias.
+
+Contrato de la API: `docs/api/openapi.json`, verificado por `OpenApiContractIT` (ver `docs/api/README.md`). Revisión de seguridad de la Fase 6: `docs/security/revision-fase6.md`.
+
 Estructura: `backend/` (Spring Boot, monolito modular), `frontend/` (Next.js, App Router), `infra/` (Docker Compose), `docs/product/` (especificación).
 
 ### Solo proveedores fake

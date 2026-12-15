@@ -1,5 +1,7 @@
 # API REST propuesta
 
+> Contrato vigente: `docs/api/openapi.json` (verificado por `OpenApiContractIT`). Este documento es la propuesta inicial.
+
 Base `/api/v1`, JSON, validación server-side, paginación y errores uniformes (Problem Details).
 
 ## Auth

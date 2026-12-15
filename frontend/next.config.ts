@@ -5,7 +5,11 @@ import { resolveApiOrigin } from "./src/lib/api-origin";
 // Así las cookies de sesión (HttpOnly) y CSRF quedan en el host del frontend y no hace falta CORS.
 const apiOrigin = resolveApiOrigin(process.env.KITLISTO_API_ORIGIN);
 
+// Las pruebas E2E (scripts/e2e.mjs) compilan en una carpeta aparte para no pisar la compilación de desarrollo.
+const distDir = process.env.KITLISTO_NEXT_DIST_DIR === ".next-e2e" ? ".next-e2e" : ".next";
+
 const nextConfig: NextConfig = {
+  distDir,
   poweredByHeader: false,
   reactStrictMode: true,
   async rewrites() {

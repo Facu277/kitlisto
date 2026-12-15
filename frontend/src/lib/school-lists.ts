@@ -195,8 +195,14 @@ export function listTitle(list: { gradeName: string; division: string | null; ye
     .join(" · ");
 }
 
+/**
+ * Fecha para mostrar (dd/mm/aaaa). Una fecha sin hora ("2027-03-31", p. ej. la vigencia) se muestra tal cual:
+ * `new Date("2027-03-31")` es medianoche UTC y en Argentina mostraría el día anterior.
+ */
 export function formatDate(iso: string | null): string {
   if (!iso) return "";
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""

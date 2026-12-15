@@ -51,6 +51,8 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+  # Solo la API publica del producto: sin /error ni endpoints internos de Spring.
+  paths-to-match: /api/v1/**
 
 server:
   servlet:

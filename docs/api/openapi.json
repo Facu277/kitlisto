@@ -1,0 +1,6288 @@
+{
+  "components" : {
+    "schemas" : {
+      "AcademicYearResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AcceptInvitationRequest" : {
+        "properties" : {
+          "password" : {
+            "format" : "password",
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "password" ],
+        "type" : "object"
+      },
+      "AccountCommissionResponse" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "collected" : {
+            "type" : "string"
+          },
+          "commission" : {
+            "type" : "string"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "plan" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BookstoreOrderDetail" : {
+        "properties" : {
+          "anonymized" : {
+            "type" : "boolean"
+          },
+          "buyer" : {
+            "$ref" : "#/components/schemas/BuyerResponse"
+          },
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderItemResponse"
+            },
+            "type" : "array"
+          },
+          "listLabel" : {
+            "type" : "string"
+          },
+          "offerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "offerTitle" : {
+            "type" : "string"
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/PaymentSummary"
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "pickup" : {
+            "$ref" : "#/components/schemas/PickupResponse"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rejectReason" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "total" : {
+            "example" : "50000.00",
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "example" : "25000.00",
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "whatsappUrl" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BookstoreOrderSummary" : {
+        "properties" : {
+          "buyerName" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "listLabel" : {
+            "type" : "string"
+          },
+          "offerTitle" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "storeName" : {
+            "type" : "string"
+          },
+          "total" : {
+            "example" : "50000.00",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BuyerResponse" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ChangePasswordRequest" : {
+        "properties" : {
+          "currentPassword" : {
+            "format" : "password",
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "newPassword" : {
+            "format" : "password",
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
+      "CommissionReportResponse" : {
+        "properties" : {
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountCommissionResponse"
+            },
+            "type" : "array"
+          },
+          "collected" : {
+            "type" : "string"
+          },
+          "commission" : {
+            "type" : "string"
+          },
+          "currentRate" : {
+            "type" : "string"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Coverage" : {
+        "properties" : {
+          "mandatoryUnmapped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mappedItems" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CreateAcademicYearRequest" : {
+        "properties" : {
+          "year" : {
+            "format" : "int32",
+            "maximum" : 2100,
+            "minimum" : 2000,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "year" ],
+        "type" : "object"
+      },
+      "CreateGradeRequest" : {
+        "properties" : {
+          "level" : {
+            "enum" : [ "INICIAL", "PRIMARIO" ],
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "maximum" : 999,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "level", "name" ],
+        "type" : "object"
+      },
+      "CreateInquiryRequest" : {
+        "properties" : {
+          "acceptTerms" : {
+            "type" : "boolean"
+          },
+          "body" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "buyerEmail" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "buyerName" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "offerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "buyerEmail", "buyerName", "offerId" ],
+        "type" : "object"
+      },
+      "CreateOfferRequest" : {
+        "properties" : {
+          "fromMappings" : {
+            "type" : "boolean"
+          },
+          "listVersionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "listVersionId", "title" ],
+        "type" : "object"
+      },
+      "CreateOrderRequest" : {
+        "properties" : {
+          "acceptTerms" : {
+            "type" : "boolean"
+          },
+          "buyerEmail" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "buyerName" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "buyerPhone" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "offerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paymentMethod" : {
+            "pattern" : "PAY_AT_STORE|DEPOSIT|ONLINE",
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "maximum" : 3,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "storeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "buyerName", "offerId", "storeId" ],
+        "type" : "object"
+      },
+      "CreateProductRequest" : {
+        "properties" : {
+          "brand" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "price" : {
+            "minimum" : 0.0,
+            "type" : "number"
+          },
+          "sku" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "pattern" : "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "price", "sku" ],
+        "type" : "object"
+      },
+      "CreateSchoolListRequest" : {
+        "properties" : {
+          "academicYearId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "division" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gradeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "academicYearId", "gradeId" ],
+        "type" : "object"
+      },
+      "CreateStoreRequest" : {
+        "properties" : {
+          "addressLine" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "city" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "pickupNotes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "province" : {
+            "enum" : [ "BUENOS_AIRES", "CABA", "CATAMARCA", "CHACO", "CHUBUT", "CORDOBA", "CORRIENTES", "ENTRE_RIOS", "FORMOSA", "JUJUY", "LA_PAMPA", "LA_RIOJA", "MENDOZA", "MISIONES", "NEUQUEN", "RIO_NEGRO", "SALTA", "SAN_JUAN", "SAN_LUIS", "SANTA_CRUZ", "SANTA_FE", "SANTIAGO_DEL_ESTERO", "TIERRA_DEL_FUEGO", "TUCUMAN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "addressLine", "city", "name", "province" ],
+        "type" : "object"
+      },
+      "CreateTenantRequest" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "BOOKSTORE", "INSTITUTION" ],
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 160,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "responsibleEmail" : {
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "responsibleName" : {
+            "maxLength" : 120,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "slug" : {
+            "minLength" : 1,
+            "pattern" : "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+            "type" : "string"
+          },
+          "verified" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "name", "responsibleEmail", "responsibleName", "slug" ],
+        "type" : "object"
+      },
+      "CreatedInquiryResponse" : {
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "inquiry" : {
+            "$ref" : "#/components/schemas/InquiryResponse"
+          },
+          "replayed" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "CreatedOrderResponse" : {
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "order" : {
+            "$ref" : "#/components/schemas/PublicOrderResponse"
+          },
+          "replayed" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "CsrfResponse" : {
+        "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DepositRequest" : {
+        "properties" : {
+          "type" : {
+            "enum" : [ "FIXED", "PERCENT" ],
+            "type" : "string"
+          },
+          "value" : {
+            "minimum" : 0.01,
+            "type" : "number"
+          }
+        },
+        "required" : [ "type", "value" ],
+        "type" : "object"
+      },
+      "DepositResponse" : {
+        "properties" : {
+          "type" : {
+            "enum" : [ "FIXED", "PERCENT" ],
+            "type" : "string"
+          },
+          "value" : {
+            "example" : "10.00",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Entry" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "actorType" : {
+            "type" : "string"
+          },
+          "actorUserId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "entityId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "entityType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "metadata" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Facets" : {
+        "properties" : {
+          "cities" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "sellers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Seller"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "GradeResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "level" : {
+            "enum" : [ "INICIAL", "PRIMARIO" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "InquiryResponse" : {
+        "properties" : {
+          "anonymized" : {
+            "type" : "boolean"
+          },
+          "buyerEmail" : {
+            "type" : "string"
+          },
+          "buyerName" : {
+            "type" : "string"
+          },
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastActivityAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MessageResponse"
+            },
+            "type" : "array"
+          },
+          "moderationClosed" : {
+            "type" : "boolean"
+          },
+          "offerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "offerTitle" : {
+            "type" : "string"
+          },
+          "sellerName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unread" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "writable" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "InquirySummaryResponse" : {
+        "properties" : {
+          "anonymized" : {
+            "type" : "boolean"
+          },
+          "buyerName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastActivityAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "offerTitle" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unread" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "InquiryUnreadResponse" : {
+        "properties" : {
+          "total" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "InstitutionResult" : {
+        "properties" : {
+          "listCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "InvitationView" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "tenantName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemMappingRequest" : {
+        "properties" : {
+          "primaryProductId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "substituteProductIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemMappingResponse" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "primary" : {
+            "$ref" : "#/components/schemas/MappedProduct"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "substitutes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MappedProduct"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemRequest" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "maximum" : 999,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "description", "mandatory", "quantity" ],
+        "type" : "object"
+      },
+      "ItemResponse" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "options" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductOption"
+            },
+            "type" : "array"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/ProductOption"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "requestedQuantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LineRequest" : {
+        "properties" : {
+          "position" : {
+            "format" : "int32",
+            "maximum" : 500,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "productId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "maximum" : 999,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "productId" ],
+        "type" : "object"
+      },
+      "ListDetail" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ListItem"
+            },
+            "type" : "array"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/ListResult"
+          }
+        },
+        "type" : "object"
+      },
+      "ListItem" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ListResult" : {
+        "properties" : {
+          "division" : {
+            "type" : "string"
+          },
+          "gradeName" : {
+            "type" : "string"
+          },
+          "institutionName" : {
+            "type" : "string"
+          },
+          "institutionSlug" : {
+            "type" : "string"
+          },
+          "itemCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "level" : {
+            "type" : "string"
+          },
+          "offerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "versionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "versionNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ListVersion" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ListItem"
+            },
+            "type" : "array"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LoginRequest" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "format" : "password",
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "totpCode" : {
+            "pattern" : "\\d{6}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "MappedProduct" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "example" : "1234.50",
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MeResponse" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mfaSetupRequired" : {
+            "type" : "boolean"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "tenant" : {
+            "$ref" : "#/components/schemas/Tenant"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MemberRow" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "invitation" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MessageResponse" : {
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MfaCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "pattern" : "\\d{6}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "OfferCardResponse" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "deposit" : {
+            "$ref" : "#/components/schemas/DepositResponse"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mandatoryCovered" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mandatoryTotal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "optionalCovered" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "optionalTotal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "payAtStore" : {
+            "type" : "boolean"
+          },
+          "payOnline" : {
+            "type" : "boolean"
+          },
+          "pickupCities" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "price" : {
+            "example" : "25000.00",
+            "type" : "string"
+          },
+          "seller" : {
+            "$ref" : "#/components/schemas/Seller"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OfferDetailResponse" : {
+        "properties" : {
+          "frozen" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemResponse"
+            },
+            "type" : "array"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/PublishedListSummary"
+          },
+          "listCurrent" : {
+            "type" : "boolean"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "readiness" : {
+            "$ref" : "#/components/schemas/Readiness"
+          },
+          "storeIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "suggestedPrice" : {
+            "example" : "31200.00",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OfferItemsRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "revision" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "revision" ],
+        "type" : "object"
+      },
+      "OfferResponse" : {
+        "properties" : {
+          "availableKits" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "deposit" : {
+            "$ref" : "#/components/schemas/DepositResponse"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "listVersionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pausedReason" : {
+            "type" : "string"
+          },
+          "payAtStore" : {
+            "type" : "boolean"
+          },
+          "payOnline" : {
+            "type" : "boolean"
+          },
+          "price" : {
+            "example" : "25000.00",
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "validFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OfferSearchResponse" : {
+        "properties" : {
+          "facets" : {
+            "$ref" : "#/components/schemas/Facets"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/ListResult"
+          },
+          "offers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OfferCardResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "OfferSettingsRequest" : {
+        "properties" : {
+          "deposit" : {
+            "$ref" : "#/components/schemas/DepositRequest"
+          },
+          "description" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "payAtStore" : {
+            "type" : "boolean"
+          },
+          "payOnline" : {
+            "type" : "boolean"
+          },
+          "price" : {
+            "minimum" : 0.0,
+            "type" : "number"
+          },
+          "revision" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "storeIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "title" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "validFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "revision", "title" ],
+        "type" : "object"
+      },
+      "OfferSummaryResponse" : {
+        "properties" : {
+          "lineCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/PublishedListSummary"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderItemResponse" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "mandatory" : {
+            "type" : "boolean"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "productBrand" : {
+            "type" : "string"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "productQuantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "requestedQuantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultBookstoreOrderSummary" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BookstoreOrderSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultEntry" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Entry"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultInquirySummaryResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InquirySummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultInstitutionResult" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InstitutionResult"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultOfferSummaryResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OfferSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultProductResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultPublishedListSummary" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PublishedListSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultReportRow" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReportRow"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultSchoolListSummary" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SchoolListSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResultTenantRow" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TenantRow"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentResponse" : {
+        "properties" : {
+          "amount" : {
+            "example" : "5000.00",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentSummary" : {
+        "properties" : {
+          "attempts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentResponse"
+            },
+            "type" : "array"
+          },
+          "paid" : {
+            "type" : "string"
+          },
+          "payAtStore" : {
+            "type" : "string"
+          },
+          "payNow" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PickupResponse" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanChangeRequest" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "plan" : {
+            "enum" : [ "BASICO", "PRO" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "DOCUMENTACION_VERIFICADA", "DOCUMENTACION_PENDIENTE", "INCUMPLIMIENTO", "PEDIDO_DEL_TITULAR", "SEGURIDAD", "REVISION_SUPERADA", "OTRO" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "plan", "reason" ],
+        "type" : "object"
+      },
+      "PlanResponse" : {
+        "properties" : {
+          "commission" : {
+            "$ref" : "#/components/schemas/Totals"
+          },
+          "commissionPercent" : {
+            "type" : "string"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "onlinePayments" : {
+            "type" : "boolean"
+          },
+          "usage" : {
+            "$ref" : "#/components/schemas/Usage"
+          }
+        },
+        "type" : "object"
+      },
+      "PostMessageRequest" : {
+        "properties" : {
+          "body" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "body" ],
+        "type" : "object"
+      },
+      "ProductOption" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "example" : "1234.50",
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProductResponse" : {
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "example" : "1234.50",
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicOrderResponse" : {
+        "properties" : {
+          "buyer" : {
+            "$ref" : "#/components/schemas/BuyerResponse"
+          },
+          "cancellable" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderItemResponse"
+            },
+            "type" : "array"
+          },
+          "listLabel" : {
+            "type" : "string"
+          },
+          "offerTitle" : {
+            "type" : "string"
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/PaymentSummary"
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "pickup" : {
+            "$ref" : "#/components/schemas/PickupResponse"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rejectReason" : {
+            "type" : "string"
+          },
+          "sellerName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "total" : {
+            "example" : "50000.00",
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "example" : "25000.00",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublishOfferRequest" : {
+        "properties" : {
+          "revision" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "revision" ],
+        "type" : "object"
+      },
+      "PublishRequest" : {
+        "properties" : {
+          "revision" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "revision" ],
+        "type" : "object"
+      },
+      "PublishedListDetail" : {
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ListItem"
+            },
+            "type" : "array"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/PublishedListSummary"
+          }
+        },
+        "type" : "object"
+      },
+      "PublishedListSummary" : {
+        "properties" : {
+          "division" : {
+            "type" : "string"
+          },
+          "gradeName" : {
+            "type" : "string"
+          },
+          "institutionName" : {
+            "type" : "string"
+          },
+          "institutionSlug" : {
+            "type" : "string"
+          },
+          "itemCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "level" : {
+            "enum" : [ "INICIAL", "PRIMARIO" ],
+            "type" : "string"
+          },
+          "listId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "versionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "versionNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Readiness" : {
+        "properties" : {
+          "mandatoryMissing" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "missing" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "ready" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "RejectOrderRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReplaceItemsRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "revision" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "revision" ],
+        "type" : "object"
+      },
+      "ReportMessages" : {
+        "properties" : {
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewMessage"
+            },
+            "type" : "array"
+          },
+          "report" : {
+            "$ref" : "#/components/schemas/ReportRow"
+          }
+        },
+        "type" : "object"
+      },
+      "ReportRequest" : {
+        "properties" : {
+          "reason" : {
+            "enum" : [ "ACOSO", "SPAM", "FRAUDE", "DATOS_DE_TERCEROS", "CONTENIDO_INAPROPIADO", "OTRO" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ReportResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "replayed" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReportRow" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "conversationCreatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "conversationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "messagesDeleted" : {
+            "type" : "boolean"
+          },
+          "moderationClosedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "offerTitle" : {
+            "type" : "string"
+          },
+          "openReportsOnConversation" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "reporter" : {
+            "type" : "string"
+          },
+          "resolutionNote" : {
+            "type" : "string"
+          },
+          "resolvedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ResendInquiryLinksRequest" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "ResendLinkRequest" : {
+        "properties" : {
+          "code" : {
+            "maxLength" : 11,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "email" ],
+        "type" : "object"
+      },
+      "ResolvePaymentRequest" : {
+        "properties" : {
+          "outcome" : {
+            "pattern" : "APPROVED|REJECTED",
+            "type" : "string"
+          }
+        },
+        "required" : [ "outcome" ],
+        "type" : "object"
+      },
+      "ResolveRequest" : {
+        "properties" : {
+          "closeConversation" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "DISMISSED", "ACTION_TAKEN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "outcome" ],
+        "type" : "object"
+      },
+      "ReviewMessage" : {
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SchoolListDetail" : {
+        "properties" : {
+          "draft" : {
+            "$ref" : "#/components/schemas/ListVersion"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/SchoolListSummary"
+          },
+          "published" : {
+            "$ref" : "#/components/schemas/ListVersion"
+          },
+          "versions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VersionInfo"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SchoolListSummary" : {
+        "properties" : {
+          "academicYearId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "division" : {
+            "type" : "string"
+          },
+          "draftVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "gradeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "gradeName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "level" : {
+            "enum" : [ "INICIAL", "PRIMARIO" ],
+            "type" : "string"
+          },
+          "publishedVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Seller" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Setup" : {
+        "properties" : {
+          "otpauthUri" : {
+            "type" : "string"
+          },
+          "secret" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SimulatedPaymentRequest" : {
+        "properties" : {
+          "outcome" : {
+            "pattern" : "APPROVED|REJECTED|PENDING",
+            "type" : "string"
+          }
+        },
+        "required" : [ "outcome" ],
+        "type" : "object"
+      },
+      "StatusChangeRequest" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "DOCUMENTACION_VERIFICADA", "DOCUMENTACION_PENDIENTE", "INCUMPLIMIENTO", "PEDIDO_DEL_TITULAR", "SEGURIDAD", "REVISION_SUPERADA", "OTRO" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "StockRequest" : {
+        "properties" : {
+          "availableKits" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "expectedAvailableKits" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "availableKits", "expectedAvailableKits" ],
+        "type" : "object"
+      },
+      "StoreResponse" : {
+        "properties" : {
+          "addressLine" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "pickupNotes" : {
+            "type" : "string"
+          },
+          "province" : {
+            "enum" : [ "BUENOS_AIRES", "CABA", "CATAMARCA", "CHACO", "CHUBUT", "CORDOBA", "CORRIENTES", "ENTRE_RIOS", "FORMOSA", "JUJUY", "LA_PAMPA", "LA_RIOJA", "MENDOZA", "MISIONES", "NEUQUEN", "RIO_NEGRO", "SALTA", "SAN_JUAN", "SAN_LUIS", "SANTA_CRUZ", "SANTA_FE", "SANTIAGO_DEL_ESTERO", "TIERRA_DEL_FUEGO", "TUCUMAN" ],
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Tenant" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TenantDetail" : {
+        "properties" : {
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MemberRow"
+            },
+            "type" : "array"
+          },
+          "tenant" : {
+            "$ref" : "#/components/schemas/TenantRow"
+          }
+        },
+        "type" : "object"
+      },
+      "TenantRow" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invitation" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "responsibleEmail" : {
+            "type" : "string"
+          },
+          "responsibleId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "responsibleName" : {
+            "type" : "string"
+          },
+          "responsibleStatus" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "verifiedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ThreadResponse" : {
+        "properties" : {
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MessageResponse"
+            },
+            "type" : "array"
+          },
+          "moderationClosed" : {
+            "type" : "boolean"
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "unread" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "writable" : {
+            "type" : "boolean"
+          },
+          "writableUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Totals" : {
+        "properties" : {
+          "collected" : {
+            "type" : "string"
+          },
+          "commission" : {
+            "type" : "string"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UnreadByOrder" : {
+        "properties" : {
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unread" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UnreadResponse" : {
+        "properties" : {
+          "orders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/UnreadByOrder"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateGradeRequest" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "maximum" : 999,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateProductRequest" : {
+        "properties" : {
+          "brand" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "price" : {
+            "minimum" : 0.0,
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateStoreRequest" : {
+        "properties" : {
+          "addressLine" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "city" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "pickupNotes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "province" : {
+            "enum" : [ "BUENOS_AIRES", "CABA", "CATAMARCA", "CHACO", "CHUBUT", "CORDOBA", "CORRIENTES", "ENTRE_RIOS", "FORMOSA", "JUJUY", "LA_PAMPA", "LA_RIOJA", "MENDOZA", "MISIONES", "NEUQUEN", "RIO_NEGRO", "SALTA", "SAN_JUAN", "SAN_LUIS", "SANTA_CRUZ", "SANTA_FE", "SANTIAGO_DEL_ESTERO", "TIERRA_DEL_FUEGO", "TUCUMAN" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Usage" : {
+        "properties" : {
+          "limit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "plan" : {
+            "type" : "string"
+          },
+          "visibleOffers" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ValidityRequest" : {
+        "properties" : {
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "validUntil" ],
+        "type" : "object"
+      },
+      "VersionInfo" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VersionMappingResponse" : {
+        "properties" : {
+          "coverage" : {
+            "$ref" : "#/components/schemas/Coverage"
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemMappingResponse"
+            },
+            "type" : "array"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/PublishedListSummary"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "session" : {
+        "description" : "Cookie de sesión (HttpOnly). Las escrituras exigen además CSRF.",
+        "in" : "cookie",
+        "name" : "KL_SESSION",
+        "type" : "apiKey"
+      }
+    }
+  },
+  "info" : {
+    "description" : "API del marketplace de kits escolares. Errores en formato Problem Details (RFC 9457) con `code`.\nSesión por cookie HttpOnly (KL_SESSION; __Host-KL_SESSION en demo) y CSRF: toda escritura lleva la\ncabecera X-XSRF-TOKEN obtenida de GET /api/v1/auth/csrf. El tenant sale siempre de la sesión, nunca del\ncliente. Pedidos y consultas de compradores invitados usan el enlace privado (cabeceras X-Order-Token o\nX-Conversation-Token). Pagos, emails y WhatsApp son simulados en local, test y demo.",
+    "title" : "KitListo API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/account/invitations/current" : {
+      "get" : {
+        "operationId" : "invitation",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Invitation-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Datos de la invitación del enlace (nombre, cuenta y vencimiento)",
+        "tags" : [ "Cuenta" ]
+      }
+    },
+    "/api/v1/account/invitations/current/accept" : {
+      "post" : {
+        "operationId" : "accept",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Invitation-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Define la contraseña con el enlace de invitación (un solo uso)",
+        "tags" : [ "Cuenta" ]
+      }
+    },
+    "/api/v1/account/password" : {
+      "post" : {
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cambia la contraseña de la cuenta de la sesión",
+        "tags" : [ "Cuenta" ]
+      }
+    },
+    "/api/v1/admin/audit" : {
+      "get" : {
+        "operationId" : "audit",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "account",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "pattern" : "[A-Z_]{1,80}",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outcome",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "SUCCESS", "FAILURE", "DENIED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultEntry"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Bitácora de auditoría de toda la plataforma. 'account': id de la librería o institución (los parámetros de tenant siguen prohibidos); fechas en hora de Argentina, 'hasta' inclusive",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/commissions" : {
+      "get" : {
+        "operationId" : "commissions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "pattern" : "\\d{4}-(0[1-9]|1[0-2])",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommissionReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Comisión simulada por librería en un mes (AAAA-MM, hora de Argentina); no hay cobros",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/reports" : {
+      "get" : {
+        "operationId" : "list_8",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "pattern" : "OPEN|DISMISSED|ACTION_TAKEN",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultReportRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Denuncias (abiertas primero), solo metadatos",
+        "tags" : [ "Moderación" ]
+      }
+    },
+    "/api/v1/admin/reports/{id}" : {
+      "get" : {
+        "operationId" : "get_8",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle de una denuncia, solo metadatos",
+        "tags" : [ "Moderación" ]
+      }
+    },
+    "/api/v1/admin/reports/{id}/messages" : {
+      "post" : {
+        "operationId" : "messages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportMessages"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Lee el texto de la conversación denunciada (solo con la denuncia abierta; queda auditado)",
+        "tags" : [ "Moderación" ]
+      }
+    },
+    "/api/v1/admin/reports/{id}/resolve" : {
+      "post" : {
+        "operationId" : "resolve_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResolveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Resuelve las denuncias abiertas de la conversación y opcionalmente la cierra",
+        "tags" : [ "Moderación" ]
+      }
+    },
+    "/api/v1/admin/tenants" : {
+      "get" : {
+        "operationId" : "tenants",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "BOOKSTORE", "INSTITUTION" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "pattern" : "PENDING|VERIFIED|SUSPENDED",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultTenantRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Librerías e instituciones, con filtros por tipo, estado y texto",
+        "tags" : [ "Administración" ]
+      },
+      "post" : {
+        "operationId" : "create_6",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTenantRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Alta de librería o institución con su responsable; envía la invitación por email",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/tenants/{id}" : {
+      "get" : {
+        "operationId" : "tenant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle de la cuenta y sus usuarios",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/tenants/{id}/invitation" : {
+      "post" : {
+        "operationId" : "resendInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reenvía la invitación al responsable (el enlace anterior deja de funcionar)",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/tenants/{id}/plan" : {
+      "post" : {
+        "operationId" : "plan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cambia el plan simulado de una librería (BASICO o PRO); no hay cobros",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/tenants/{id}/reactivate" : {
+      "post" : {
+        "operationId" : "reactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reactiva una cuenta suspendida (vuelve a verificada si lo estaba)",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/tenants/{id}/suspend" : {
+      "post" : {
+        "operationId" : "suspend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Suspende una cuenta: sus usuarios pierden el acceso y sus ofertas salen del portal",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/tenants/{id}/verify" : {
+      "post" : {
+        "operationId" : "verify",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Verifica una cuenta pendiente",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/users/{id}/disable" : {
+      "post" : {
+        "operationId" : "disableUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Desactiva un usuario: su sesión se corta en el próximo pedido",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/admin/users/{id}/enable" : {
+      "post" : {
+        "operationId" : "enableUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reactiva un usuario desactivado",
+        "tags" : [ "Administración" ]
+      }
+    },
+    "/api/v1/auth/csrf" : {
+      "get" : {
+        "operationId" : "csrf",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsrfResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Obtiene el token CSRF (tambien queda en la cookie XSRF-TOKEN)",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Inicia sesión (requiere X-XSRF-TOKEN y application/json)",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cierra la sesión (requiere X-XSRF-TOKEN)",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Usuario, librería y rol de la sesión actual",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/mfa/confirm" : {
+      "post" : {
+        "operationId" : "mfaConfirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Admin: confirma el segundo factor con un código; la sesión pasa a tener acceso de admin",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/mfa/setup" : {
+      "post" : {
+        "operationId" : "mfaSetup",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Setup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Admin: genera el secreto del segundo factor (TOTP) para cargarlo en la app autenticadora",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/bookstore/catalog/imports" : {
+      "post" : {
+        "operationId" : "apply",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Importa un CSV del catálogo (alta o actualización por SKU; todo o nada)",
+        "tags" : [ "Catálogo" ]
+      }
+    },
+    "/api/v1/bookstore/catalog/imports/preview" : {
+      "post" : {
+        "operationId" : "preview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Analiza un CSV del catálogo sin guardar: altas, actualizaciones y errores por fila",
+        "tags" : [ "Catálogo" ]
+      }
+    },
+    "/api/v1/bookstore/catalog/products" : {
+      "get" : {
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "ACTIVE",
+            "pattern" : "ACTIVE|ARCHIVED",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CUADERNOS", "PAPELERIA", "ESCRITURA", "ARTE", "GEOMETRIA", "LIBROS", "HIGIENE", "OTROS" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Lista paginada de productos (por defecto ACTIVE), con búsqueda por nombre o SKU y categoría",
+        "tags" : [ "Catálogo" ]
+      },
+      "post" : {
+        "operationId" : "create_5",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea un producto (solo propietario; moneda ARS fija)",
+        "tags" : [ "Catálogo" ]
+      }
+    },
+    "/api/v1/bookstore/catalog/products/{id}" : {
+      "delete" : {
+        "operationId" : "archive_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Archiva el producto (borrado lógico, idempotente; solo propietario)",
+        "tags" : [ "Catálogo" ]
+      },
+      "get" : {
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle de un producto",
+        "tags" : [ "Catálogo" ]
+      },
+      "patch" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Modifica nombre, descripción, categoría, marca o precio (solo propietario)",
+        "tags" : [ "Catálogo" ]
+      }
+    },
+    "/api/v1/bookstore/inquiries" : {
+      "get" : {
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "pattern" : "OPEN|CLOSED",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultInquirySummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Consultas, de la de actividad más reciente a la más vieja",
+        "tags" : [ "Consultas (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/inquiries/unread" : {
+      "get" : {
+        "operationId" : "unread_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryUnreadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mensajes de compradores sin leer en consultas abiertas",
+        "tags" : [ "Consultas (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/inquiries/{id}" : {
+      "get" : {
+        "operationId" : "get_7",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle de una consulta con sus mensajes",
+        "tags" : [ "Consultas (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/inquiries/{id}/close" : {
+      "post" : {
+        "operationId" : "close_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cierra la consulta",
+        "tags" : [ "Consultas (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/inquiries/{id}/messages" : {
+      "post" : {
+        "operationId" : "post_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PostMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Responde al comprador (solo texto)",
+        "tags" : [ "Consultas (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/inquiries/{id}/read" : {
+      "post" : {
+        "operationId" : "read_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Marca la consulta como leída",
+        "tags" : [ "Consultas (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/inquiries/{id}/report" : {
+      "post" : {
+        "operationId" : "report_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)",
+        "tags" : [ "Consultas (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/mappings/{versionId}" : {
+      "get" : {
+        "operationId" : "get_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionMappingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Artículos de la versión con su producto principal, sustitutos y cobertura",
+        "tags" : [ "Equivalencias" ]
+      }
+    },
+    "/api/v1/bookstore/mappings/{versionId}/items/{position}" : {
+      "put" : {
+        "operationId" : "replace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "position",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 500,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemMappingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItemMappingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reemplaza el producto principal y los sustitutos de un artículo (solo propietario)",
+        "tags" : [ "Equivalencias" ]
+      }
+    },
+    "/api/v1/bookstore/messages/unread" : {
+      "get" : {
+        "operationId" : "unread",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnreadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mensajes de compradores sin leer, por pedido",
+        "tags" : [ "Mensajes (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/offers" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "pattern" : "DRAFT|PUBLISHED|PAUSED|OUT_OF_STOCK|EXPIRED|ARCHIVED",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "listVersionId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultOfferSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ofertas de la librería, filtrables por estado y versión de lista",
+        "tags" : [ "Ofertas" ]
+      },
+      "post" : {
+        "operationId" : "create_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea una oferta en borrador sobre la versión vigente de una lista (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/offers/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle: kit, precio sugerido y lo que falta para publicar",
+        "tags" : [ "Ofertas" ]
+      },
+      "put" : {
+        "operationId" : "updateSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OfferSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reemplaza título, descripción, precio, vigencia, sucursales y cobro (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/offers/{id}/archive" : {
+      "post" : {
+        "operationId" : "archive_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Archiva la oferta; es definitivo (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/offers/{id}/items" : {
+      "put" : {
+        "operationId" : "replaceItems_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OfferItemsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reemplaza las líneas del kit (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/offers/{id}/pause" : {
+      "post" : {
+        "operationId" : "pause",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pausa una oferta publicada, sin stock o vencida; pausada vuelve a editarse (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/offers/{id}/publish" : {
+      "post" : {
+        "operationId" : "publish_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Publica una oferta completa (borrador o pausada) y congela su kit (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/offers/{id}/stock" : {
+      "patch" : {
+        "operationId" : "stock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Fija el stock de kits; 409 si cambió desde que se leyó (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/offers/{id}/validity" : {
+      "patch" : {
+        "operationId" : "validity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ValidityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cambia la fecha de fin de una oferta publicada; extenderla reactiva una vencida (solo propietario)",
+        "tags" : [ "Ofertas" ]
+      }
+    },
+    "/api/v1/bookstore/orders" : {
+      "get" : {
+        "operationId" : "list_6",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "pattern" : "AWAITING_DEPOSIT|AWAITING_ONLINE_PAYMENT|REQUESTED|CONFIRMED|PREPARING|READY_FOR_PICKUP|COMPLETED|CANCELLED|EXPIRED|REJECTED",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultBookstoreOrderSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pedidos de la librería, del más nuevo al más viejo, filtrables por estado",
+        "tags" : [ "Pedidos (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{id}" : {
+      "get" : {
+        "operationId" : "get_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookstoreOrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle del pedido con los datos de contacto del comprador",
+        "tags" : [ "Pedidos (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{id}/complete" : {
+      "post" : {
+        "operationId" : "complete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookstoreOrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Marca el pedido como entregado",
+        "tags" : [ "Pedidos (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{id}/confirm" : {
+      "post" : {
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookstoreOrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Confirma un pedido pendiente (solo propietario)",
+        "tags" : [ "Pedidos (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{id}/prepare" : {
+      "post" : {
+        "operationId" : "prepare",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookstoreOrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Marca el pedido confirmado como en preparación",
+        "tags" : [ "Pedidos (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{id}/ready" : {
+      "post" : {
+        "operationId" : "ready",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookstoreOrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Marca el pedido como listo para retirar",
+        "tags" : [ "Pedidos (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{id}/reject" : {
+      "post" : {
+        "operationId" : "reject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectOrderRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookstoreOrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Rechaza un pedido pendiente y libera el stock (solo propietario)",
+        "tags" : [ "Pedidos (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{orderId}/messages" : {
+      "get" : {
+        "operationId" : "thread_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ThreadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Conversación de un pedido",
+        "tags" : [ "Mensajes (librería)" ]
+      },
+      "post" : {
+        "operationId" : "post_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PostMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Escribe al comprador (solo texto)",
+        "tags" : [ "Mensajes (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{orderId}/messages/read" : {
+      "post" : {
+        "operationId" : "read_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Marca la conversación como leída",
+        "tags" : [ "Mensajes (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/orders/{orderId}/messages/report" : {
+      "post" : {
+        "operationId" : "report_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)",
+        "tags" : [ "Mensajes (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/plan" : {
+      "get" : {
+        "operationId" : "plan_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Plan, ofertas publicadas sobre el límite y comisión simulada del mes (no hay cobros)",
+        "tags" : [ "Plan (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/school-lists" : {
+      "get" : {
+        "operationId" : "list_5",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "year",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 2100,
+            "minimum" : 2000,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "institution",
+          "required" : false,
+          "schema" : {
+            "pattern" : "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultPublishedListSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Versiones vigentes, filtrables por ciclo lectivo e institución (slug)",
+        "tags" : [ "Listas escolares (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/school-lists/{versionId}" : {
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublishedListDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle de una versión publicada con sus artículos",
+        "tags" : [ "Listas escolares (librería)" ]
+      }
+    },
+    "/api/v1/bookstore/stores" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "includeArchived",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StoreResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sucursales de la librería (por defecto solo activas)",
+        "tags" : [ "Sucursales" ]
+      },
+      "post" : {
+        "operationId" : "create_3",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateStoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoreResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea una sucursal (solo propietario)",
+        "tags" : [ "Sucursales" ]
+      }
+    },
+    "/api/v1/bookstore/stores/{id}" : {
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoreResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle de una sucursal",
+        "tags" : [ "Sucursales" ]
+      },
+      "patch" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateStoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoreResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Modifica una sucursal (solo propietario)",
+        "tags" : [ "Sucursales" ]
+      }
+    },
+    "/api/v1/bookstore/stores/{id}/archive" : {
+      "post" : {
+        "operationId" : "archive_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Archiva la sucursal (idempotente; solo propietario)",
+        "tags" : [ "Sucursales" ]
+      }
+    },
+    "/api/v1/conversations" : {
+      "post" : {
+        "operationId" : "create_2",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateInquiryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedInquiryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea una consulta sobre una oferta visible. Idempotency-Key obligatoria; devuelve el enlace",
+        "tags" : [ "Consultas (comprador)" ]
+      }
+    },
+    "/api/v1/conversations/current" : {
+      "get" : {
+        "operationId" : "current_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Conversation-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Consulta del enlace privado",
+        "tags" : [ "Consultas (comprador)" ]
+      }
+    },
+    "/api/v1/conversations/current/close" : {
+      "post" : {
+        "operationId" : "close",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Conversation-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cierra la consulta del enlace",
+        "tags" : [ "Consultas (comprador)" ]
+      }
+    },
+    "/api/v1/conversations/current/messages" : {
+      "post" : {
+        "operationId" : "post_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Conversation-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PostMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Escribe a la librería en la consulta del enlace",
+        "tags" : [ "Consultas (comprador)" ]
+      }
+    },
+    "/api/v1/conversations/current/read" : {
+      "post" : {
+        "operationId" : "read_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Conversation-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Marca la consulta como leída",
+        "tags" : [ "Consultas (comprador)" ]
+      }
+    },
+    "/api/v1/conversations/current/report" : {
+      "post" : {
+        "operationId" : "report_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Conversation-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)",
+        "tags" : [ "Consultas (comprador)" ]
+      }
+    },
+    "/api/v1/conversations/link-resend" : {
+      "post" : {
+        "operationId" : "resend",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResendInquiryLinksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reenvía enlaces nuevos de las consultas abiertas de un email; 202 siempre",
+        "tags" : [ "Consultas (comprador)" ]
+      }
+    },
+    "/api/v1/institutions/me/academic-years" : {
+      "get" : {
+        "operationId" : "listYears",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AcademicYearResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ciclos lectivos de la institución (más reciente primero)",
+        "tags" : [ "Estructura académica" ]
+      },
+      "post" : {
+        "operationId" : "createYear",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateAcademicYearRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcademicYearResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea un ciclo lectivo",
+        "tags" : [ "Estructura académica" ]
+      }
+    },
+    "/api/v1/institutions/me/grades" : {
+      "get" : {
+        "operationId" : "listGrades",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GradeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Salas y grados de la institución (por nivel y orden)",
+        "tags" : [ "Estructura académica" ]
+      },
+      "post" : {
+        "operationId" : "createGrade",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateGradeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GradeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea una sala o grado",
+        "tags" : [ "Estructura académica" ]
+      }
+    },
+    "/api/v1/institutions/me/grades/{id}" : {
+      "patch" : {
+        "operationId" : "updateGrade",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateGradeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GradeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Modifica nombre u orden de una sala o grado (el nivel no cambia)",
+        "tags" : [ "Estructura académica" ]
+      }
+    },
+    "/api/v1/institutions/me/lists" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "includeArchived",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultSchoolListSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Listas de la institución (por defecto sin las archivadas)",
+        "tags" : [ "Listas escolares (institución)" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSchoolListRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchoolListDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea una lista (ciclo + sala/grado + división opcional) con un borrador vacío",
+        "tags" : [ "Listas escolares (institución)" ]
+      }
+    },
+    "/api/v1/institutions/me/lists/{id}" : {
+      "get" : {
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchoolListDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle: borrador, versión vigente e historial de versiones",
+        "tags" : [ "Listas escolares (institución)" ]
+      }
+    },
+    "/api/v1/institutions/me/lists/{id}/archive" : {
+      "post" : {
+        "operationId" : "archive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Archiva la lista (idempotente; deja de verse para las librerías)",
+        "tags" : [ "Listas escolares (institución)" ]
+      }
+    },
+    "/api/v1/institutions/me/lists/{id}/draft/items" : {
+      "put" : {
+        "operationId" : "replaceItems",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplaceItemsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListVersion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reemplaza los artículos del borrador (exige la revisión actual)",
+        "tags" : [ "Listas escolares (institución)" ]
+      }
+    },
+    "/api/v1/institutions/me/lists/{id}/new-version" : {
+      "post" : {
+        "operationId" : "newVersion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchoolListDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Crea un borrador nuevo a partir de la versión vigente",
+        "tags" : [ "Listas escolares (institución)" ]
+      }
+    },
+    "/api/v1/institutions/me/lists/{id}/publish" : {
+      "post" : {
+        "operationId" : "publish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchoolListDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Publica el borrador (institución verificada; la versión anterior queda reemplazada)",
+        "tags" : [ "Listas escolares (institución)" ]
+      }
+    },
+    "/api/v1/institutions/me/lists/{id}/versions/{number}" : {
+      "get" : {
+        "operationId" : "version",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "number",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListVersion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Una versión concreta con sus artículos",
+        "tags" : [ "Listas escolares (institución)" ]
+      }
+    },
+    "/api/v1/marketplace/institutions" : {
+      "get" : {
+        "operationId" : "institutions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultInstitutionResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Instituciones con ofertas publicadas; búsqueda por nombre",
+        "tags" : [ "Portal" ]
+      }
+    },
+    "/api/v1/marketplace/offers" : {
+      "get" : {
+        "operationId" : "offers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "listVersionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "payment",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "STORE", "DEPOSIT", "ONLINE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "seller",
+          "required" : false,
+          "schema" : {
+            "pattern" : "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "city",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "inStock",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferSearchResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ofertas publicadas de una lista: con stock primero, luego por precio",
+        "tags" : [ "Portal" ]
+      }
+    },
+    "/api/v1/marketplace/offers/{id}" : {
+      "get" : {
+        "operationId" : "offer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Detalle público de una oferta: kit, retiro, cobro y vendedor",
+        "tags" : [ "Portal" ]
+      }
+    },
+    "/api/v1/marketplace/school-lists" : {
+      "get" : {
+        "operationId" : "lists",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "institution",
+          "required" : true,
+          "schema" : {
+            "pattern" : "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ListResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Listas vigentes de una institución, con la cantidad de ofertas",
+        "tags" : [ "Portal" ]
+      }
+    },
+    "/api/v1/marketplace/school-lists/{versionId}" : {
+      "get" : {
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Lista vigente con sus artículos",
+        "tags" : [ "Portal" ]
+      }
+    },
+    "/api/v1/orders" : {
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pide un kit (en el local, sena u online). Idempotency-Key obligatoria; devuelve el enlace privado",
+        "tags" : [ "Pedidos (comprador)" ]
+      }
+    },
+    "/api/v1/orders/current" : {
+      "get" : {
+        "operationId" : "current",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pedido del enlace privado (cabecera X-Order-Token)",
+        "tags" : [ "Pedidos (comprador)" ]
+      }
+    },
+    "/api/v1/orders/current/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancela el pedido del enlace (pendiente o confirmado) y libera el stock",
+        "tags" : [ "Pedidos (comprador)" ]
+      }
+    },
+    "/api/v1/orders/current/messages" : {
+      "get" : {
+        "operationId" : "thread",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ThreadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Conversación del pedido del enlace",
+        "tags" : [ "Mensajes (comprador)" ]
+      },
+      "post" : {
+        "operationId" : "post",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PostMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Escribe a la librería (solo texto)",
+        "tags" : [ "Mensajes (comprador)" ]
+      }
+    },
+    "/api/v1/orders/current/messages/read" : {
+      "post" : {
+        "operationId" : "read",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Marca la conversación como leída",
+        "tags" : [ "Mensajes (comprador)" ]
+      }
+    },
+    "/api/v1/orders/current/messages/report" : {
+      "post" : {
+        "operationId" : "report",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)",
+        "tags" : [ "Mensajes (comprador)" ]
+      }
+    },
+    "/api/v1/orders/current/payments" : {
+      "post" : {
+        "operationId" : "pay",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SimulatedPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pago simulado (sena u online) del pedido del enlace; solo local/test/demo, sin dinero real",
+        "tags" : [ "Pedidos (comprador)" ]
+      }
+    },
+    "/api/v1/orders/current/payments/{paymentId}/resolve" : {
+      "post" : {
+        "operationId" : "resolve",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Order-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResolvePaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Resuelve un pago simulado pendiente del pedido del enlace (aprobado o rechazado)",
+        "tags" : [ "Pedidos (comprador)" ]
+      }
+    },
+    "/api/v1/orders/link-resend" : {
+      "post" : {
+        "operationId" : "resendLink",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResendLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reenvia un enlace privado nuevo al email del pedido; responde 202 exista o no el pedido",
+        "tags" : [ "Pedidos (comprador)" ]
+      }
+    }
+  },
+  "tags" : [ {
+    "description" : "Edición, versionado y publicación de listas",
+    "name" : "Listas escolares (institución)"
+  }, {
+    "description" : "Ciclos lectivos y salas/grados de la institución",
+    "name" : "Estructura académica"
+  }, {
+    "description" : "Activación por invitación y cambio de contraseña",
+    "name" : "Cuenta"
+  }, {
+    "description" : "Denuncias de conversaciones hechas por compradores o librerías",
+    "name" : "Moderación"
+  }, {
+    "description" : "Preguntas a la librería sobre una oferta, sin pedido",
+    "name" : "Consultas (comprador)"
+  }, {
+    "description" : "Preguntas de compradores sobre las ofertas",
+    "name" : "Consultas (librería)"
+  }, {
+    "description" : "Pedidos recibidos y su preparación",
+    "name" : "Pedidos (librería)"
+  }, {
+    "description" : "Listas publicadas disponibles para armar ofertas",
+    "name" : "Listas escolares (librería)"
+  }, {
+    "description" : "Instituciones, listas y ofertas publicadas (público)",
+    "name" : "Portal"
+  }, {
+    "description" : "Productos del catálogo para cada artículo de una lista publicada",
+    "name" : "Equivalencias"
+  }, {
+    "description" : "Kits y ofertas de la librería",
+    "name" : "Ofertas"
+  }, {
+    "description" : "Sucursales y puntos de retiro de la librería",
+    "name" : "Sucursales"
+  }, {
+    "description" : "Conversación del pedido con la librería",
+    "name" : "Mensajes (comprador)"
+  }, {
+    "description" : "Altas, verificación, suspensión y auditoría de la plataforma",
+    "name" : "Administración"
+  }, {
+    "description" : "Reservas de kits sin cuenta, con enlace privado",
+    "name" : "Pedidos (comprador)"
+  }, {
+    "description" : "Plan simulado, uso del límite y comisión simulada del mes",
+    "name" : "Plan (librería)"
+  }, {
+    "description" : "Productos de la librería",
+    "name" : "Catálogo"
+  }, {
+    "description" : "Sesion, CSRF y datos del usuario autenticado",
+    "name" : "Auth"
+  }, {
+    "description" : "Conversaciones de los pedidos recibidos",
+    "name" : "Mensajes (librería)"
+  } ]
+}

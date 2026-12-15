@@ -2,6 +2,10 @@
 target/
 backend/target/
 frontend/.next/
+frontend/.next-e2e/
+frontend/playwright-report/
+frontend/test-results/
+frontend/e2e/.artifacts/
 frontend/out/
 frontend/coverage/
 frontend/next-env.d.ts

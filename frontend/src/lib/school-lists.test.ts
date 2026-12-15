@@ -4,6 +4,7 @@ import { ApiError } from "./api";
 import { emptyItem, moveItem, toEditable, validateItems, type EditableItem } from "./list-editor";
 import {
   errorMessage,
+  formatDate,
   getPublished,
   listPublished,
   listTitle,
@@ -111,5 +112,18 @@ describe("list-editor", () => {
     expect(moveItem(rows, 0, -1)).toBe(rows);
     expect(moveItem(rows, 2, 1)).toBe(rows);
     expect(new Set(rows.map((r) => r.key)).size).toBe(3);
+  });
+});
+
+describe("formatDate", () => {
+  it("muestra una fecha sin hora tal cual, sin correrla por la zona horaria", () => {
+    expect(formatDate("2027-03-31")).toBe("31/03/2027");
+    expect(formatDate("2027-01-01")).toBe("01/01/2027");
+  });
+
+  it("formatea un instante y tolera valores vacíos o inválidos", () => {
+    expect(formatDate("2026-12-15T15:00:00Z")).toMatch(/^\d{2}\/\d{2}\/2026$/);
+    expect(formatDate(null)).toBe("");
+    expect(formatDate("no-es-fecha")).toBe("");
   });
 });
