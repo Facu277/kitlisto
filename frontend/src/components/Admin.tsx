@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { KitMark } from "@/components/Brand";
+import { MainNav } from "@/components/MainNav";
 import { Pagination } from "@/components/Pagination";
 import {
   INVITATION_LABELS,
@@ -70,6 +72,15 @@ function StatusBadge({ status }: { status: AccountStatus }) {
 
 type GateState = { kind: "loading" } | { kind: "ready"; me: AdminMe } | { kind: "error" };
 
+const ADMIN_LINKS = [
+  { href: "/admin", label: "Cuentas" },
+  { href: "/admin/reports", label: "Denuncias" },
+  { href: "/admin/commissions", label: "Comisiones" },
+  { href: "/admin/emails", label: "Emails simulados" },
+  { href: "/admin/audit", label: "Auditoría" },
+  { href: "/account/password", label: "Contraseña" },
+];
+
 /**
  * Área de administración: exige una sesión de admin de plataforma. Si todavía no configuró el segundo factor muestra
  * solo ese paso (el backend no da acceso de admin hasta confirmarlo). Las demás cuentas vuelven a su inicio.
@@ -122,46 +133,31 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const { me } = state;
   return (
     <>
-      <header className="border-b border-slate-200 bg-slate-900 text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-6">
-            <span className="font-semibold">KitListo · Administración</span>
-            {!me.mfaSetupRequired && (
-              <nav aria-label="Administración" className="flex gap-4 text-sm">
-                <Link href="/admin" className="hover:underline">
-                  Cuentas
-                </Link>
-                <Link href="/admin/reports" className="hover:underline">
-                  Denuncias
-                </Link>
-                <Link href="/admin/commissions" className="hover:underline">
-                  Comisiones
-                </Link>
-                <Link href="/admin/emails" className="hover:underline">
-                  Emails simulados
-                </Link>
-                <Link href="/admin/audit" className="hover:underline">
-                  Auditoría
-                </Link>
-                <Link href="/account/password" className="hover:underline">
-                  Contraseña
-                </Link>
-              </nav>
-            )}
-          </div>
+      <header className="bg-slate-900 text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-3">
+          <span className="flex items-center gap-2">
+            <KitMark className="h-8 w-8 text-sky-300" />
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-xl font-bold tracking-tight">KitListo</span>
+              <span className="mt-0.5 text-xs text-slate-300">Administración de la plataforma</span>
+            </span>
+          </span>
           <div className="flex items-center gap-3 text-sm">
-            <span>{me.displayName}</span>
+            <span className="hidden sm:inline">{me.displayName}</span>
             <button
               type="button"
               onClick={onLogout}
-              className="rounded-md border border-white/40 px-3 py-1 hover:bg-white/10"
+              className="rounded-md border border-white/40 px-3 py-1.5 font-medium hover:bg-white/10"
             >
               Cerrar sesión
             </button>
           </div>
         </div>
+        <div className={`mx-auto max-w-6xl px-4 ${me.mfaSetupRequired ? "pb-3" : "mt-2"}`}>
+          {!me.mfaSetupRequired && <MainNav links={ADMIN_LINKS} home="/admin" label="Administración" dark />}
+        </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-6xl px-4 py-8">
         {me.mfaSetupRequired ? (
           <MfaSetupPanel onDone={(updated) => setState({ kind: "ready", me: updated })} />
         ) : (

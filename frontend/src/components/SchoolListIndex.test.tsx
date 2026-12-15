@@ -7,7 +7,7 @@ import { SchoolListIndex } from "./SchoolListIndex";
 
 const push = vi.fn();
 const router = { replace: vi.fn(), push };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const ME = "/api/v1/institutions/me";
 const EMPTY_PAGE = { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };

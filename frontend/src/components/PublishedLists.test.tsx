@@ -5,7 +5,7 @@ import { installFakeFetch, json, problem } from "@/test/fake-fetch";
 import { PublishedListView, PublishedLists } from "./PublishedLists";
 
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const BASE = "/api/v1/bookstore/school-lists";
 const SUMMARY = {

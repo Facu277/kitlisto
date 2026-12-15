@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CSRF, installFakeFetch, json, noContent, problem } from "@/test/fake-fetch";
 import { ActivateAccount, ChangePasswordForm } from "./Account";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 
 const TOKEN = "A".repeat(43);
 const INVITATION = {

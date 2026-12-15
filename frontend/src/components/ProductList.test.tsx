@@ -7,7 +7,7 @@ import { ProductList } from "./ProductList";
 const replace = vi.fn();
 // Router estable, como el de Next (un objeto nuevo por render relanzaría los efectos).
 const router = { replace, push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const URL_PAGE = (page: number) => `GET /api/v1/bookstore/catalog/products?page=${page}&size=20`;
 

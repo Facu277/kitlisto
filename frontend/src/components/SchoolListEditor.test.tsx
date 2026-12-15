@@ -9,7 +9,7 @@ import { SchoolListEditor } from "./SchoolListEditor";
 let me: Me = institutionMe() as Me;
 vi.mock("./SessionGate", () => ({ useSession: () => me }));
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const LIST_ID = "00000000-0000-4000-8000-0000000000b1";
 const BASE = `/api/v1/institutions/me/lists/${LIST_ID}`;

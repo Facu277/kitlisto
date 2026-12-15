@@ -7,7 +7,7 @@ import { ProductList } from "./ProductList";
 import { StoreManager } from "./StoreManager";
 
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const PRODUCTS = "/api/v1/bookstore/catalog/products";
 const FIRST_PAGE = `GET ${PRODUCTS}?page=0&size=20`;

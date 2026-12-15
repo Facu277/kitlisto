@@ -218,7 +218,7 @@ describe("BuyerOrder", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Cancelar pedido" }));
     await userEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
-    expect(await screen.findByText("Cancelado")).toBeInTheDocument();
+    expect(await screen.findByText("Cancelado", { selector: "strong" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
   });
 

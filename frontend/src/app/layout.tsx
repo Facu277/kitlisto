@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { ScrollToTop } from "@/components/ScrollToTop";
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "KitListo",
-  description: "Gestión de catálogo para librerías",
+  description: "Del listado escolar al kit: compará ofertas de librerías y reservá el kit de útiles.",
   robots: { index: false, follow: false },
 };
 
@@ -14,7 +17,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
   return (
     <html lang="es-AR">
-      <body>{children}</body>
+      <body>
+        {/* useSearchParams necesita un límite de Suspense; no muestra nada. */}
+        <Suspense fallback={null}>
+          <ScrollToTop />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

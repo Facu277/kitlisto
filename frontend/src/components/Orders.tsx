@@ -41,6 +41,7 @@ import { CATEGORY_LABELS, formatDate } from "@/lib/school-lists";
 import { PROVINCE_LABELS, type Province } from "@/lib/stores";
 import { bookstoreUnread } from "@/lib/messages";
 import { OrderConversation } from "./Messages";
+import { OrderJourney } from "./OrderJourney";
 import { Pagination } from "./Pagination";
 import { TIME_ZONE } from "@/lib/time";
 
@@ -461,6 +462,7 @@ export function BuyerOrder({ token }: { token: string }) {
         )}
         {order.rejectReason && <p className="text-sm text-slate-700">Motivo de la librería: {order.rejectReason}</p>}
       </div>
+      <OrderJourney status={order.status} />
       <section aria-labelledby="resumen" className="space-y-1 rounded-lg border border-slate-200 bg-white p-4">
         <h2 id="resumen" className="font-semibold">
           {order.offerTitle}
@@ -947,6 +949,7 @@ export function BookstoreOrderPanel({ orderId, isOwner }: { orderId: string; isO
         </p>
         {order.rejectReason && <p className="text-sm text-slate-700">Motivo del rechazo: {order.rejectReason}</p>}
       </div>
+      <OrderJourney status={order.status} />
       <section aria-labelledby="comprador" className="space-y-1 rounded-lg border border-slate-200 bg-white p-4">
         <h2 id="comprador" className="font-semibold">
           Adulto responsable

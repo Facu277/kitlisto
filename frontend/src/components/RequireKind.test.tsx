@@ -10,7 +10,7 @@ vi.mock("./SessionGate", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./SessionGate")>()),
   useSession: () => current,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 
 describe("navegación según el tipo de cuenta", () => {
   it("una librería ve catálogo, sucursales y listas publicadas; una institución, su estructura y sus listas", () => {

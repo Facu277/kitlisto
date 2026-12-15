@@ -7,7 +7,7 @@ import { OfferEditor } from "./OfferEditor";
 import { CreateOfferForm, OfferList } from "./Offers";
 
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const OFFERS = "/api/v1/bookstore/offers";
 const STORES = "GET /api/v1/bookstore/stores?includeArchived=false";

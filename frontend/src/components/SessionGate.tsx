@@ -6,6 +6,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { ApiError } from "@/lib/api";
 import { getMe, isInstitution, isPlatformAdmin, logout, roleLabel, type Me } from "@/lib/session";
 import { useSessionExpiredRedirect } from "@/lib/use-session-expiry";
+import { BrandLink } from "./Brand";
+import { MainNav } from "./MainNav";
 
 const SessionContext = createContext<Me | null>(null);
 
@@ -119,42 +121,33 @@ export function SessionGate({ children }: { children: ReactNode }) {
   return (
     <SessionContext.Provider value={me}>
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-6">
-            <span className="font-semibold">KitListo</span>
-            <nav aria-label="Principal" className="flex gap-4 text-sm">
-              {navLinks(me).map((link) => (
-                <Link key={link.href} href={link.href} className="hover:underline">
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-3">
+          <BrandLink href="/" area={me.tenant.name} />
           <div className="flex items-center gap-3 text-sm">
-            <span>
-              <span className="font-medium">{me.tenant.name}</span>
-              <span className="text-slate-500"> · {roleLabel(me.role)}</span>
-            </span>
-            <Link href="/account/password" className="hover:underline">
+            <span className="hidden text-slate-600 sm:inline">{roleLabel(me.role)}</span>
+            <Link href="/account/password" className="text-slate-700 underline-offset-4 hover:underline">
               Contraseña
             </Link>
             <button
               type="button"
               onClick={onLogout}
               disabled={loggingOut}
-              className="rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100 disabled:opacity-60"
+              className="rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100 disabled:opacity-60"
             >
               Cerrar sesión
             </button>
           </div>
         </div>
+        <div className="mx-auto mt-2 max-w-6xl px-4">
+          <MainNav links={navLinks(me)} />
+        </div>
         {logoutError && (
-          <p role="alert" className="mx-auto max-w-5xl px-4 pb-3 text-sm text-red-700">
+          <p role="alert" className="mx-auto max-w-6xl px-4 py-2 text-sm text-red-700">
             No pudimos cerrar la sesión. Intentá de nuevo.
           </p>
         )}
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </SessionContext.Provider>
   );
 }

@@ -8,7 +8,7 @@ import { CatalogImport } from "./CatalogImport";
 import { ProductList } from "./ProductList";
 
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const IMPORTS = "/api/v1/bookstore/catalog/imports";
 const CSV_TEXT = "sku;nombre;precio\nCUA-001;Cuaderno sintético;2500,00\nLAP-HB;Lápiz;350\n";

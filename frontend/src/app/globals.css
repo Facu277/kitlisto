@@ -1,8 +1,92 @@
 @import "tailwindcss";
 
-/* Fuentes del sistema: no se descargan fuentes de servicios externos. */
+/*
+ * Sistema visual de KitListo: "de la lista al kit".
+ * La paleta sale de los útiles escolares: tinta de birome (acción), papel cuadriculado (fondo), grafito (texto),
+ * margen rojo del cuaderno (errores), lápiz amarillo (paso actual) y pizarrón (completado).
+ * Se redefinen las escalas de Tailwind que ya usan las pantallas (sky, slate, red, amber, emerald) para que todo
+ * el sistema cambie de forma coherente sin reescribir cada componente.
+ * Las fuentes se sirven desde el propio sitio (paquetes @fontsource, importados en app/layout.tsx).
+ */
 @theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans:
+    "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+
+  /* Nombres propios del sistema */
+  --color-tinta: #233d91;
+  --color-papel: #f5f7fb;
+  --color-grafito: #1e2533;
+  --color-margen: #c8323a;
+  --color-lapiz: #f4b723;
+  --color-pizarron: #2e6b4f;
+  --color-cuadricula: #d7e0f1;
+
+  /* Tinta de birome (antes sky) */
+  --color-sky-50: #eef2fb;
+  --color-sky-100: #dce4f6;
+  --color-sky-200: #b9c8ec;
+  --color-sky-300: #8ea4dd;
+  --color-sky-400: #5f7cc9;
+  --color-sky-500: #3e5db5;
+  --color-sky-600: #2e4ba3;
+  --color-sky-700: #233d91;
+  --color-sky-800: #1d3277;
+  --color-sky-900: #192a5e;
+  --color-sky-950: #101a3b;
+
+  /* Grafito sobre papel (antes slate) */
+  --color-slate-50: #f5f7fb;
+  --color-slate-100: #eceff5;
+  --color-slate-200: #dde2ec;
+  --color-slate-300: #c3cad8;
+  --color-slate-400: #8e97aa;
+  --color-slate-500: #646d80;
+  --color-slate-600: #4a5266;
+  --color-slate-700: #363d4f;
+  --color-slate-800: #282e3d;
+  --color-slate-900: #1e2533;
+  --color-slate-950: #121722;
+
+  /* Margen rojo del cuaderno (antes red) */
+  --color-red-50: #fcefef;
+  --color-red-100: #f8dadb;
+  --color-red-200: #f0b4b6;
+  --color-red-300: #e58589;
+  --color-red-400: #d85a60;
+  --color-red-500: #c8323a;
+  --color-red-600: #b02a31;
+  --color-red-700: #8f2128;
+  --color-red-800: #741c22;
+  --color-red-900: #5e191e;
+  --color-red-950: #350b0e;
+
+  /* Lápiz amarillo (antes amber) */
+  --color-amber-50: #fef8e7;
+  --color-amber-100: #fdeec2;
+  --color-amber-200: #fadd86;
+  --color-amber-300: #f7ca4b;
+  --color-amber-400: #f4b723;
+  --color-amber-500: #de9e0c;
+  --color-amber-600: #b87c07;
+  --color-amber-700: #8f5d0a;
+  --color-amber-800: #74490f;
+  --color-amber-900: #603d11;
+  --color-amber-950: #372005;
+
+  /* Pizarrón (antes emerald) */
+  --color-emerald-50: #eef6f1;
+  --color-emerald-100: #d6eadf;
+  --color-emerald-200: #aed4bf;
+  --color-emerald-300: #7fb89a;
+  --color-emerald-400: #529a76;
+  --color-emerald-500: #3a805e;
+  --color-emerald-600: #2e6b4f;
+  --color-emerald-700: #275841;
+  --color-emerald-800: #214735;
+  --color-emerald-900: #1c3b2c;
+  --color-emerald-950: #0e2118;
 }
 
 html {
@@ -11,4 +95,63 @@ html {
 
 body {
   @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+/* Títulos: Bricolage, compactos y con peso; el texto corrido queda en Atkinson para leer sin esfuerzo. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+h2,
+h3 {
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Foco de teclado visible en todo el sistema, en tinta y separado del borde. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-tinta);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Papel cuadriculado con margen rojo: solo en las cabeceras de bienvenida (portal y login). */
+.papel-cuadriculado {
+  background-color: #fff;
+  background-image:
+    linear-gradient(to right, transparent 2.75rem, rgb(200 50 58 / 0.45) 2.75rem, rgb(200 50 58 / 0.45) calc(2.75rem + 1.5px), transparent calc(2.75rem + 1.5px)),
+    linear-gradient(rgb(215 224 241 / 0.6) 1px, transparent 1px),
+    linear-gradient(to right, rgb(215 224 241 / 0.6) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    1.25rem 1.25rem,
+    1.25rem 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

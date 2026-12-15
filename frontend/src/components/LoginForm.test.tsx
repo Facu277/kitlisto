@@ -7,7 +7,7 @@ import { LoginForm } from "./LoginForm";
 const replace = vi.fn();
 // Router estable, como el de Next (un objeto nuevo por render relanzaría los efectos).
 const router = { replace, push: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const EMAIL = "propietario@libreria-norte.example.test";
 const PASSWORD = "contrasena-sintetica";
