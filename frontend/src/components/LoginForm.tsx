@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import { homeFor, login } from "@/lib/session";
 
@@ -23,6 +23,14 @@ export function loginErrorMessage(error: unknown): string {
   return "No pudimos iniciar sesión. Intentá de nuevo más tarde.";
 }
 
+function noSubscription(): () => void {
+  return () => undefined;
+}
+
+function cameFromExpiredSession(): boolean {
+  return new URLSearchParams(window.location.search).get("sesion") === "vencida";
+}
+
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -32,6 +40,8 @@ export function LoginForm() {
   const [needsCode, setNeedsCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Llegó desde una sesión vencida (useSessionExpiredRedirect). En el servidor no hay URL: false.
+  const expired = useSyncExternalStore(noSubscription, cameFromExpiredSession, () => false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,6 +78,11 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
+      {expired && !error && (
+        <p role="status" className="rounded-md bg-amber-50 p-2 text-sm text-amber-900">
+          Tu sesión venció por inactividad. Ingresá de nuevo.
+        </p>
+      )}
       <div>
         <label htmlFor="email" className="mb-1 block text-sm font-medium">
           Email

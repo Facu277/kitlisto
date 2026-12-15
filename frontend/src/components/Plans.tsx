@@ -11,6 +11,7 @@ import {
   type CommissionReport,
   type PlanSummary,
 } from "@/lib/plans";
+import { TIME_ZONE } from "@/lib/time";
 
 const INPUT =
   "rounded-md border border-slate-300 px-3 py-2 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30";
@@ -108,7 +109,7 @@ export function BookstorePlanPanel() {
 
 function currentMonth(): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Argentina/Buenos_Aires",
+    timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
   }).formatToParts(new Date());

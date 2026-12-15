@@ -420,4 +420,41 @@ class PlatformAdminIT extends AbstractApiIT {
         assertThat(admin.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'ACCOUNT_PASSWORD_CHANGED' "
                 + "AND actor_user_id = ? AND tenant_id = ?", Integer.class, store.owner().id(), store.tenantId())).isOne();
     }
+
+    @Test
+    void theAdminSeesTheSimulatedMailboxToOperateTheDemoAndEachReadIsAudited() {
+        Admin root = verifiedAdmin();
+        String slug = "buzon-" + suffix();
+        String owner = "owner-" + slug + "@example.test";
+        assertThat(root.api().postJson(TENANTS, newTenant("BOOKSTORE", slug, owner, false)).status()).isEqualTo(201);
+        String token = invitationToken(owner);
+
+        ApiClient.Response read = root.api().postJson("/api/v1/admin/simulated-emails/read?limit=100", null);
+        assertThat(read.status()).as(read.body()).isEqualTo(200);
+        JsonNode mine = null;
+        for (JsonNode e : read.json()) {
+            if (("/activar/" + token).equals(e.get("actionUrl").asString())) {
+                mine = e;
+            }
+        }
+        assertThat(mine).as("la invitacion aparece en el buzon").isNotNull();
+        assertThat(mine.get("template").asString()).isEqualTo("ACCOUNT_INVITATION");
+        assertThat(mine.get("subject").asString()).isEqualTo(EmailSender.Template.ACCOUNT_INVITATION.subject());
+        assertThat(read.body()).as("destinatario enmascarado").doesNotContain(owner);
+        assertThat(mine.has("text")).as("sin cuerpo").isFalse();
+        assertThat(admin.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'ADMIN_SIMULATED_EMAILS_READ' "
+                + "AND actor_user_id = ?", Integer.class, root.id())).isOne();
+
+        // Con el enlace del buzon, la cuenta se activa: la demo no depende de un email real.
+        ApiClient visitor = client();
+        visitor.fetchCsrf();
+        assertThat(visitor.postJson(INVITATION + "/accept", "{\"password\":\"" + NEW_PASSWORD + "\"}",
+                "X-Invitation-Token", token).status()).isEqualTo(204);
+        assertThat(client().login(owner, NEW_PASSWORD).status()).isEqualTo(200);
+
+        assertThat(root.api().postJson("/api/v1/admin/simulated-emails/read?limit=101", null).status()).isEqualTo(400);
+        ApiClient bookstore = loggedIn(data.createBookstore().owner().email());
+        assertThat(bookstore.postJson("/api/v1/admin/simulated-emails/read", null).status()).isEqualTo(403);
+        assertThat(client().postJson("/api/v1/admin/simulated-emails/read", null).status()).isIn(401, 403);
+    }
 }

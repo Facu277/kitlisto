@@ -24,6 +24,8 @@ cd backend && ./mvnw verify
 #    y admin.jardin.sur@example.test (PENDING: no puede publicar).
 #    Admin de plataforma: admin@example.test. En su primer ingreso configura el segundo factor (TOTP) cargando a mano
 #    la clave en una app autenticadora; después entra con contraseña + código y administra cuentas en /admin.
+#    Sin email real: los enlaces de invitación y de pedidos/consultas se ven en /admin/emails (buzón simulado,
+#    en memoria: se vacía al reiniciar el backend).
 #    El demo exige KITLISTO_AUDIT_HMAC_KEY y KITLISTO_MFA_KEY (>= 32 caracteres cada una); local y test traen valores de desarrollo.
 #    Planes simulados (6c): BASICO (5 ofertas publicadas, sin pago online) y PRO; el seed deja libreria-ejemplo-norte en PRO.
 #    Comisión simulada sobre pagos online aprobados: KITLISTO_COMMISSION_PERCENT (por defecto 3). No se cobra ni factura.
@@ -57,7 +59,7 @@ npm run e2e        # KITLISTO_E2E_MAVEN_OFFLINE=1 para que Maven no use la red
 - Levanta un entorno propio y efímero: Postgres en Docker en el puerto 5435 y en memoria (`infra/docker-compose.e2e.yml`), backend en 8091 y frontend en 3001, compilado en `.next-e2e`. No toca la base de desarrollo (5434) y al terminar apaga todo.
 - La contraseña de los usuarios sintéticos se genera en cada corrida y no se imprime. Al final revisa que los logs del backend y del frontend no contengan datos de prueba sensibles ni líneas `ERROR`.
 - Usa el navegador instalado (Edge en Windows, Chrome en Linux; se puede cambiar con `KITLISTO_E2E_CHANNEL`). No descarga navegadores ni guarda trazas, capturas ni videos.
-- Recorre en orden: la institución publica una lista; la librería asigna productos, arma y publica la oferta; el comprador reserva con seña, prueba un pago rechazado y uno aprobado (simulados) y escribe un mensaje; la librería confirma y responde; otra librería no ve el pedido; el admin entra con TOTP, suspende y reactiva la librería y cambia su plan.
+- Recorre en orden: la institución publica una lista; la librería asigna productos, arma y publica la oferta; el comprador reserva con seña, prueba un pago rechazado y uno aprobado (simulados) y escribe un mensaje; la librería confirma y responde; otra librería no ve el pedido; el admin entra con TOTP, suspende y reactiva la librería, cambia su plan y da de alta una cuenta nueva que se activa con el enlace del buzón simulado.
 - En CI corre el job `e2e` después de los jobs backend y frontend, con la salida a internet bloqueada salvo los registros de dependencias.
 
 Contrato de la API: `docs/api/openapi.json`, verificado por `OpenApiContractIT` (ver `docs/api/README.md`). Revisión de seguridad de la Fase 6: `docs/security/revision-fase6.md`.

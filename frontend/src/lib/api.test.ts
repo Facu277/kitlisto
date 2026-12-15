@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CSRF, SYNTHETIC_ME, installFakeFetch, json, noContent, problem } from "@/test/fake-fetch";
-import { ApiError, apiRequest } from "./api";
+import { ApiError, SESSION_EXPIRED_EVENT, apiRequest } from "./api";
 import { getMe, login, logout } from "./session";
 
 describe("apiRequest", () => {
@@ -89,4 +89,31 @@ describe("apiRequest", () => {
       expect(calls).toHaveLength(0);
     },
   );
+});
+
+describe("sesión vencida", () => {
+  it("un 401 UNAUTHENTICATED de la API avisa a la ventana para llevar al login", async () => {
+    installFakeFetch({ "GET /api/v1/bookstore/offers": problem(401, "UNAUTHENTICATED") });
+    let notified = 0;
+    const onExpired = () => notified++;
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    await expect(apiRequest("GET", "/bookstore/offers")).rejects.toBeInstanceOf(ApiError);
+    window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    expect(notified).toBe(1);
+  });
+
+  it("un 401 del login (credenciales) u otro código no avisa", async () => {
+    installFakeFetch({
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/auth/login": problem(401, "UNAUTHENTICATED"),
+      "GET /api/v1/bookstore/stores": problem(403, "FORBIDDEN"),
+    });
+    let notified = 0;
+    const onExpired = () => notified++;
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    await expect(apiRequest("POST", "/auth/login", { email: "a@example.test", password: "x" })).rejects.toThrow();
+    await expect(apiRequest("GET", "/bookstore/stores")).rejects.toThrow();
+    window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    expect(notified).toBe(0);
+  });
 });

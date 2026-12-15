@@ -124,4 +124,16 @@ describe("LoginForm", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
     expect(JSON.parse(calls.at(-1)?.init.body as string)).toEqual({ email: EMAIL, password: PASSWORD, totpCode: "123456" });
   });
+
+  it("al llegar por una sesión vencida avisa por qué hay que volver a ingresar", () => {
+    window.history.pushState({}, "", "/login?sesion=vencida");
+    render(<LoginForm />);
+    expect(screen.getByRole("status")).toHaveTextContent("Tu sesión venció por inactividad");
+    window.history.pushState({}, "", "/login");
+  });
+
+  it("sin el aviso, no muestra el mensaje de sesión vencida", () => {
+    render(<LoginForm />);
+    expect(screen.queryByText(/sesión venció/)).not.toBeInTheDocument();
+  });
 });

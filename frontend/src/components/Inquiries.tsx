@@ -29,6 +29,7 @@ import {
 import { MAX_MESSAGE_LENGTH } from "@/lib/messages";
 import { Conversation, type ConversationCalls } from "./Messages";
 import { Pagination } from "./Pagination";
+import { TIME_ZONE } from "@/lib/time";
 
 const INPUT = "rounded-md border border-slate-300 px-3 py-2";
 const PRIMARY = "rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50";
@@ -44,7 +45,13 @@ function formatDateTime(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    : date.toLocaleString("es-AR", {
+        timeZone: TIME_ZONE,
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 }
 
 /** Mensaje del backend para datos inválidos (texto seguro del servidor) o el genérico por código. */

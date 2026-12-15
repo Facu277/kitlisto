@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CSRF, SYNTHETIC_ME, installFakeFetch, json, noContent, problem } from "@/test/fake-fetch";
+import { SESSION_EXPIRED_EVENT } from "@/lib/api";
 import { SessionGate, useSession } from "./SessionGate";
 
 const replace = vi.fn();
@@ -34,6 +35,15 @@ describe("SessionGate", () => {
     expect(await screen.findByText("Contenido para Dueña Ejemplo")).toBeInTheDocument();
     expect(screen.getByText("Librería Ejemplo Norte")).toBeInTheDocument();
     expect(screen.getByText(/Propietario\/a/)).toBeInTheDocument();
+  });
+
+  it("si la sesión vence durante el uso, lleva al login con el aviso", async () => {
+    installFakeFetch({ "GET /api/v1/auth/me": json(200, SYNTHETIC_ME) });
+    renderGate();
+    await screen.findByText("Contenido para Dueña Ejemplo");
+
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    expect(replace).toHaveBeenCalledWith("/login?sesion=vencida");
   });
 
   it("sin sesión (401) redirige a /login y no muestra contenido", async () => {

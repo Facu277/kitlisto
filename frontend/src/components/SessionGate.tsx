@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { getMe, isInstitution, isPlatformAdmin, logout, roleLabel, type Me } from "@/lib/session";
+import { useSessionExpiredRedirect } from "@/lib/use-session-expiry";
 
 const SessionContext = createContext<Me | null>(null);
 
@@ -43,6 +44,7 @@ type State = { kind: "loading" } | { kind: "ready"; me: Me } | { kind: "error" }
 /** Carga /auth/me; sin sesión (401) redirige a /login. Muestra la cabecera con la cuenta (librería o institución), rol y cierre de sesión. */
 export function SessionGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  useSessionExpiredRedirect();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [logoutError, setLogoutError] = useState(false);

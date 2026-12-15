@@ -35,6 +35,8 @@ import type { PageResult } from "@/lib/catalog";
 import { errorMessage } from "@/lib/errors";
 import { PLAN_LABELS, changeTenantPlan, type Plan } from "@/lib/plans";
 import { getMe, isPlatformAdmin, logout, type AdminMe } from "@/lib/session";
+import { TIME_ZONE } from "@/lib/time";
+import { useSessionExpiredRedirect } from "@/lib/use-session-expiry";
 
 const INPUT =
   "w-full rounded-md border border-slate-300 px-3 py-2 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30";
@@ -45,6 +47,7 @@ const SECONDARY = "rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:
 function formatDateTime(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("es-AR", {
+    timeZone: TIME_ZONE,
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -73,6 +76,7 @@ type GateState = { kind: "loading" } | { kind: "ready"; me: AdminMe } | { kind: 
  */
 export function AdminGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  useSessionExpiredRedirect();
   const [state, setState] = useState<GateState>({ kind: "loading" });
 
   useEffect(() => {
@@ -132,6 +136,9 @@ export function AdminGate({ children }: { children: ReactNode }) {
                 </Link>
                 <Link href="/admin/commissions" className="hover:underline">
                   Comisiones
+                </Link>
+                <Link href="/admin/emails" className="hover:underline">
+                  Emails simulados
                 </Link>
                 <Link href="/admin/audit" className="hover:underline">
                   Auditoría

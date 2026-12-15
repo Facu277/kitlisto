@@ -18,6 +18,7 @@ import {
   type OrderMessage,
   type ReportReason,
 } from "@/lib/messages";
+import { TIME_ZONE } from "@/lib/time";
 
 const PRIMARY = "rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50";
 const SECONDARY = "rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50";
@@ -28,7 +29,13 @@ function formatDateTime(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    : date.toLocaleString("es-AR", {
+        timeZone: TIME_ZONE,
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 }
 
 type Side = { kind: "buyer"; token: string } | { kind: "bookstore"; orderId: string };

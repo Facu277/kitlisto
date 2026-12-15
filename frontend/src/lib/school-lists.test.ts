@@ -122,7 +122,9 @@ describe("formatDate", () => {
   });
 
   it("formatea un instante y tolera valores vacíos o inválidos", () => {
-    expect(formatDate("2026-12-15T15:00:00Z")).toMatch(/^\d{2}\/\d{2}\/2026$/);
+    expect(formatDate("2026-12-15T15:00:00Z")).toBe("15/12/2026");
+    // 02:00 UTC del 15 es todavía el 14 en Argentina, sea cual sea la zona del navegador.
+    expect(formatDate("2026-12-15T02:00:00Z")).toBe("14/12/2026");
     expect(formatDate(null)).toBe("");
     expect(formatDate("no-es-fecha")).toBe("");
   });

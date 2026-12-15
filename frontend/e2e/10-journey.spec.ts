@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PASSWORD, USERS, login, totp } from "./support";
-import { BUYER_EMAIL, BUYER_NAME, MESSAGE_FROM_BOOKSTORE, MESSAGE_FROM_BUYER } from "./sensitive.mjs";
+import {
+  BUYER_EMAIL,
+  BUYER_NAME,
+  MESSAGE_FROM_BOOKSTORE,
+  MESSAGE_FROM_BUYER,
+  NEW_OWNER_EMAIL,
+  NEW_OWNER_PASSWORD,
+} from "./sensitive.mjs";
 
 // Recorrido completo sobre la interfaz real (casos críticos 1, 3, 5, 6, 8, 10 y 12 de 11_pruebas_aceptacion.md).
 // Serie: cada paso usa lo que dejó el anterior en la base efímera.
@@ -173,7 +180,9 @@ test("otra librería no ve el pedido ajeno ni sus mensajes", async ({ page }) =>
   await expect(page.getByRole("alert").filter({ hasText: "No encontramos ese pedido." })).toBeVisible();
 });
 
-test("el admin entra con segundo factor, suspende la librería y su oferta sale del portal", async ({ page }) => {
+test("el admin entra con segundo factor, suspende la librería, cambia el plan y da de alta una cuenta", async ({
+  page,
+}) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(USERS.admin);
   await page.getByLabel("Contraseña").fill(PASSWORD);
@@ -216,4 +225,38 @@ test("el admin entra con segundo factor, suspende la librería y su oferta sale 
   await withReason("Pasar a Pro", "Cambiar al plan Pro");
   await expect(account.getByText("Pro", { exact: true })).toBeVisible();
   await portal.context().close();
+
+  // Alta de una cuenta nueva: sin email real, la invitación se abre desde el buzón simulado (6e).
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Nueva cuenta" }).click();
+  const create = page.getByRole("form", { name: "Nueva cuenta" });
+  await create.getByLabel("Tipo").selectOption("BOOKSTORE");
+  await create.getByLabel("Nombre", { exact: true }).fill(`Librería E2E ${RUN} (ficticia)`);
+  await create.getByLabel("Identificador (URL)").fill(`libreria-e2e-${RUN}`);
+  await create.getByLabel("Nombre del responsable").fill("Responsable E2E (ficticio)");
+  await create.getByLabel("Email del responsable").fill(NEW_OWNER_EMAIL);
+  await create.getByRole("button", { name: "Crear y enviar invitación" }).click();
+  await expect(page.getByRole("row", { name: new RegExp(`Librería E2E ${RUN} .*Invitación pendiente`) })).toBeVisible();
+
+  await page.getByRole("link", { name: "Emails simulados" }).click();
+  await page.getByRole("button", { name: "Mostrar los últimos emails" }).click();
+  const invitation = page
+    .getByRole("link", { name: "Abrir el enlace de «Te invitaron a administrar una cuenta en KitListo»" })
+    .first();
+  const activationPath = (await invitation.getAttribute("href")) ?? "";
+  expect(activationPath).toMatch(/^\/activar\/[A-Za-z0-9_-]{20,}$/);
+  await expect(page.getByRole("table")).not.toContainText(NEW_OWNER_EMAIL);
+
+  const invitee = await newContextPage(page);
+  await invitee.goto(activationPath);
+  await invitee.getByLabel("Contraseña nueva").fill(NEW_OWNER_PASSWORD);
+  await invitee.getByLabel("Repetí la contraseña").fill(NEW_OWNER_PASSWORD);
+  await invitee.getByRole("button", { name: "Activar cuenta" }).click();
+  await expect(invitee.getByText("Tu cuenta quedó activada.")).toBeVisible();
+  await invitee.goto("/login");
+  await invitee.getByLabel("Email").fill(NEW_OWNER_EMAIL);
+  await invitee.getByLabel("Contraseña").fill(NEW_OWNER_PASSWORD);
+  await invitee.getByRole("button", { name: "Ingresar" }).click();
+  await expect(invitee.getByText(`Librería E2E ${RUN} (ficticia)`).first()).toBeVisible();
+  await invitee.context().close();
 });

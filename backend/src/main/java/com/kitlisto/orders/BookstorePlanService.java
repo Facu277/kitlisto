@@ -1,5 +1,6 @@
 package com.kitlisto.orders;
 
+import com.kitlisto.shared.BusinessTime;
 import com.kitlisto.offers.OfferModels.PlanUsage;
 import com.kitlisto.offers.OfferService;
 import com.kitlisto.tenancy.TenantContextHolder;
@@ -19,7 +20,7 @@ import java.time.ZoneId;
 @TenantTransactional
 public class BookstorePlanService {
 
-    public static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
+    public static final ZoneId ZONE = BusinessTime.ZONE;
 
     public record PlanSummary(PlanUsage usage, boolean onlinePayments, BigDecimal commissionPercent, YearMonth month,
                               CommissionQueries.Totals commission) {

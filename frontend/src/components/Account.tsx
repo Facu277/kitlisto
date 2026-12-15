@@ -13,6 +13,7 @@ import {
 } from "@/lib/account";
 import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { TIME_ZONE } from "@/lib/time";
 
 const INPUT =
   "w-full rounded-md border border-slate-300 px-3 py-2 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30";
@@ -134,7 +135,8 @@ export function ActivateAccount({ token }: { token: string }) {
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <p className="text-sm text-slate-700">
           Hola, {invitation.displayName}. Definí tu contraseña para administrar <strong>{invitation.tenantName}</strong>{" "}
-          en KitListo. El enlace vence el {new Date(invitation.expiresAt).toLocaleString("es-AR")}.
+          en KitListo. El enlace vence el{" "}
+          {new Date(invitation.expiresAt).toLocaleString("es-AR", { timeZone: TIME_ZONE })}.
         </p>
         <PasswordField
           id="new-password"

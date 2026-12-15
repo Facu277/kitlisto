@@ -2,6 +2,7 @@ import { ApiError } from "./api";
 
 /** Mensajes por código estable del backend (Problem Details `code`). */
 const ERROR_MESSAGES: Record<string, string> = {
+  UNAUTHENTICATED: "Tu sesión venció. Volvé a ingresar.",
   REVISION_CONFLICT: "La lista cambió desde que la abriste (quizás en otra pestaña). Recargala para ver la versión actual.",
   INSTITUTION_NOT_VERIFIED: "La institución todavía no está verificada: podés preparar listas, pero no publicarlas.",
   DRAFT_EMPTY: "Agregá al menos un artículo antes de publicar.",

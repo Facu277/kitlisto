@@ -1,6 +1,7 @@
 import { apiRequest } from "./api";
 import type { EducationLevel } from "./academics";
 import type { PageResult } from "./catalog";
+import { TIME_ZONE } from "./time";
 
 /** Categoría fija de artículo (schoollists.ItemCategory). */
 export type ItemCategory =
@@ -206,7 +207,7 @@ export function formatDate(iso: string | null): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+    : date.toLocaleDateString("es-AR", { timeZone: TIME_ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export { errorMessage } from "./errors";

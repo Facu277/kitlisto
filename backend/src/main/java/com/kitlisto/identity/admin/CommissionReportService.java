@@ -1,5 +1,6 @@
 package com.kitlisto.identity.admin;
 
+import com.kitlisto.shared.BusinessTime;
 import com.kitlisto.orders.CommissionQueries;
 import com.kitlisto.orders.CommissionQueries.AccountCommission;
 import com.kitlisto.tenancy.PlatformTransactions;
@@ -18,7 +19,7 @@ import java.util.UUID;
 @Service
 public class CommissionReportService {
 
-    static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
+    static final ZoneId ZONE = BusinessTime.ZONE;
 
     public record Report(YearMonth month, BigDecimal currentRate, List<AccountCommission> accounts, int payments,
                          BigDecimal collected, BigDecimal commission) {

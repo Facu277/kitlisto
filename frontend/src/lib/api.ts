@@ -89,18 +89,33 @@ export async function apiRequest<T>(
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  return parse<T>(await send(method, path, { headers, body: payload }));
+  return parse<T>(await send(method, path, { headers, body: payload }), path);
 }
 
 /** POST de un archivo sin convertir (p. ej. CSV): los bytes van tal cual, con su tipo de contenido. */
 export async function apiPostFile<T>(path: string, contentType: string, body: Blob | ArrayBuffer): Promise<T> {
   const headers = { ...(await csrfHeader()), "Content-Type": contentType };
-  return parse<T>(await send("POST", path, { headers, body }));
+  return parse<T>(await send("POST", path, { headers, body }), path);
 }
 
-async function parse<T>(response: Response): Promise<T> {
+/**
+ * Evento de ventana que avisa que la sesión venció (401 UNAUTHENTICATED fuera de /auth). SessionGate y AdminGate lo
+ * escuchan y llevan al login: así una acción que falla por inactividad no queda con un error genérico.
+ */
+export const SESSION_EXPIRED_EVENT = "kitlisto:session-expired";
+
+async function parse<T>(response: Response, path: string): Promise<T> {
   if (!response.ok) {
-    throw await toApiError(response);
+    const error = await toApiError(response);
+    if (
+      error.status === 401 &&
+      error.code === "UNAUTHENTICATED" &&
+      !path.startsWith("/auth/") &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
+    throw error;
   }
   if (response.status === 204 || response.status === 202 || response.headers.get("Content-Length") === "0") {
     return undefined as T;

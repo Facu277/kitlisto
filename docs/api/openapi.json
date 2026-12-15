@@ -565,6 +565,27 @@
         },
         "type" : "object"
       },
+      "Email" : {
+        "properties" : {
+          "actionUrl" : {
+            "type" : "string"
+          },
+          "recipient" : {
+            "type" : "string"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "template" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Entry" : {
         "properties" : {
           "accountId" : {
@@ -3116,6 +3137,40 @@
         },
         "summary" : "Resuelve las denuncias abiertas de la conversación y opcionalmente la cierra",
         "tags" : [ "Moderación" ]
+      }
+    },
+    "/api/v1/admin/simulated-emails/read" : {
+      "post" : {
+        "operationId" : "read_4",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Email"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Últimos emails simulados (destinatario enmascarado, sin cuerpos de mensajes); lectura auditada",
+        "tags" : [ "Administración" ]
       }
     },
     "/api/v1/admin/tenants" : {

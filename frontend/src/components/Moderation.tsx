@@ -20,6 +20,7 @@ import {
   type ReportStatus,
   type ReviewMessage,
 } from "@/lib/moderation";
+import { TIME_ZONE } from "@/lib/time";
 
 const INPUT =
   "w-full rounded-md border border-slate-300 px-3 py-2 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30";
@@ -30,6 +31,7 @@ const SECONDARY = "rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:
 function formatDateTime(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("es-AR", {
+    timeZone: TIME_ZONE,
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

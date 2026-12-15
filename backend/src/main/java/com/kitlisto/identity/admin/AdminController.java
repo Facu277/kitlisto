@@ -1,5 +1,6 @@
 package com.kitlisto.identity.admin;
 
+import com.kitlisto.shared.BusinessTime;
 import com.kitlisto.audit.AuditOutcome;
 import com.kitlisto.audit.AuditQueries;
 import com.kitlisto.identity.admin.AdminService.Kind;
@@ -47,7 +48,7 @@ import java.util.UUID;
 @Tag(name = "Administración", description = "Altas, verificación, suspensión y auditoría de la plataforma")
 public class AdminController {
 
-    static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
+    static final ZoneId ZONE = BusinessTime.ZONE;
     private static final String ADMIN = "hasRole('PLATFORM_ADMIN')";
 
     public record CreateTenantRequest(

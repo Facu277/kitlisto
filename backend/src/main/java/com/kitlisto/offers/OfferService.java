@@ -1,5 +1,6 @@
 package com.kitlisto.offers;
 
+import com.kitlisto.shared.BusinessTime;
 import com.kitlisto.audit.ActorType;
 import com.kitlisto.audit.AuditEvent;
 import com.kitlisto.audit.AuditLog;
@@ -65,7 +66,7 @@ import java.util.stream.Collectors;
 public class OfferService {
 
     /** Las fechas de vigencia se interpretan en la hora de Argentina (decision de producto de presentacion). */
-    static final ZoneId ZONE = ZoneId.of("America/Argentina/Jujuy");
+    static final ZoneId ZONE = BusinessTime.ZONE;
 
     private final OfferRepository offers;
     private final MappingService mappings;

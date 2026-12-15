@@ -4,6 +4,7 @@ import com.kitlisto.providers.EmailSender;
 import com.kitlisto.providers.FakeProvider;
 import com.kitlisto.providers.FileStorage;
 import com.kitlisto.providers.PaymentProvider;
+import com.kitlisto.providers.SimulatedMailbox;
 import com.kitlisto.providers.SubscriptionProvider;
 import com.kitlisto.providers.WhatsAppLinkGenerator;
 import org.springframework.aop.support.AopUtils;
@@ -33,7 +34,7 @@ public final class ProviderSafetyCheck {
 
     public static final List<Class<?>> PROVIDER_PORTS = List.of(
             PaymentProvider.class, EmailSender.class, WhatsAppLinkGenerator.class,
-            FileStorage.class, SubscriptionProvider.class);
+            FileStorage.class, SubscriptionProvider.class, SimulatedMailbox.class);
 
     /** Paquete que contiene las únicas implementaciones de puertos admitidas. */
     public static final String FAKE_PACKAGE = "com.kitlisto.providers.fake";

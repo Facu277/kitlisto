@@ -42,6 +42,7 @@ import { PROVINCE_LABELS, type Province } from "@/lib/stores";
 import { bookstoreUnread } from "@/lib/messages";
 import { OrderConversation } from "./Messages";
 import { Pagination } from "./Pagination";
+import { TIME_ZONE } from "@/lib/time";
 
 const INPUT = "rounded-md border border-slate-300 px-3 py-2";
 const PRIMARY = "rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50";
@@ -53,6 +54,7 @@ function formatDateTime(iso: string | null): string {
   return Number.isNaN(date.getTime())
     ? ""
     : date.toLocaleString("es-AR", {
+        timeZone: TIME_ZONE,
         day: "2-digit",
         month: "2-digit",
         year: "numeric",

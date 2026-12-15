@@ -1,5 +1,6 @@
 package com.kitlisto.marketplace;
 
+import com.kitlisto.shared.BusinessTime;
 import com.kitlisto.marketplace.MarketplaceModels.InstitutionResult;
 import com.kitlisto.marketplace.MarketplaceModels.ListDetail;
 import com.kitlisto.marketplace.MarketplaceModels.ListResult;
@@ -25,7 +26,7 @@ import java.util.UUID;
 public class MarketplaceService {
 
     /** Las vigencias se evaluan en la hora de Argentina (igual que en offers). */
-    static final ZoneId ZONE = ZoneId.of("America/Argentina/Jujuy");
+    static final ZoneId ZONE = BusinessTime.ZONE;
     /** Tope de ofertas por lista en una respuesta. */
     static final int MAX_OFFERS = 100;
 
