@@ -36,6 +36,11 @@ class JdbcScopedTransactions implements ScopedTransactions {
     }
 
     @Override
+    public <T> T withOrderCode(String code, Supplier<T> work) {
+        return run(true, r -> r.bindOrderLookup(code), work);
+    }
+
+    @Override
     public <T> T forMaintenance(Supplier<T> work) {
         return run(true, RlsSession::bindMaintenance, work);
     }

@@ -49,6 +49,14 @@ class JdbcMembershipDirectory implements MembershipDirectory {
     }
 
     @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public Optional<String> ownerEmail(UUID tenantId) {
+        return jdbc.sql("SELECT u.email FROM tenant_membership m JOIN app_user u ON u.id = m.user_id "
+                        + "WHERE m.tenant_id = ? AND m.role = 'BOOKSTORE_OWNER' AND u.status = 'ACTIVE'")
+                .param(tenantId).query(String.class).optional();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<ActiveMembership> findActive(UUID userId, UUID membershipId, UUID tenantId) {
         rls.bindUser(userId);

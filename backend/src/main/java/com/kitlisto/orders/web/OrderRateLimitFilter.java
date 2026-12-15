@@ -35,8 +35,13 @@ class OrderRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        Bucket bucket = "POST".equals(request.getMethod()) && request.getRequestURI().equals(PREFIX)
-                ? Bucket.CREATE : Bucket.ACCESS;
+        String uri = request.getRequestURI();
+        boolean post = "POST".equals(request.getMethod());
+        Bucket bucket = !post ? Bucket.ACCESS
+                : uri.equals(PREFIX) ? Bucket.CREATE
+                : uri.equals(PREFIX + "/link-resend") ? Bucket.RESEND
+                : uri.equals(PREFIX + "/current/messages") ? Bucket.MESSAGE
+                : Bucket.ACCESS;
         long retryAfter = limiter.acquire(bucket, String.valueOf(request.getRemoteAddr()));
         if (retryAfter == 0) {
             chain.doFilter(request, response);

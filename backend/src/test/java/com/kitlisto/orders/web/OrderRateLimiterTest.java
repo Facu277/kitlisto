@@ -16,7 +16,7 @@ class OrderRateLimiterTest {
     @Test
     void creationAndAccessHaveSeparateWindowsPerIp() {
         Instant start = Instant.parse("2027-02-01T10:00:00Z");
-        OrderRateLimiter limiter = new OrderRateLimiter(Clock.fixed(start, ZoneOffset.UTC), 2, Duration.ofMinutes(10), 3);
+        OrderRateLimiter limiter = new OrderRateLimiter(Clock.fixed(start, ZoneOffset.UTC), 2, Duration.ofMinutes(10), 3, 5, 20);
         assertThat(limiter.acquire(Bucket.CREATE, "10.0.0.1")).isZero();
         assertThat(limiter.acquire(Bucket.CREATE, "10.0.0.1")).isZero();
         assertThat(limiter.acquire(Bucket.CREATE, "10.0.0.1")).isEqualTo(600);
@@ -30,7 +30,7 @@ class OrderRateLimiterTest {
     @Test
     void windowResetsAfterItsDuration() {
         MutableClock clock = new MutableClock(Instant.parse("2027-02-01T10:00:00Z"));
-        OrderRateLimiter limiter = new OrderRateLimiter(clock, 1, Duration.ofMinutes(10), 1);
+        OrderRateLimiter limiter = new OrderRateLimiter(clock, 1, Duration.ofMinutes(10), 1, 5, 20);
         assertThat(limiter.acquire(Bucket.CREATE, "ip")).isZero();
         clock.advance(Duration.ofMinutes(9));
         assertThat(limiter.acquire(Bucket.CREATE, "ip")).isEqualTo(60);

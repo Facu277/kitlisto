@@ -107,8 +107,8 @@ public final class OrderResponses {
                                        String listLabel, PickupResponse pickup, BuyerResponse buyer,
                                        boolean anonymized, String rejectReason, Instant createdAt, Instant updatedAt,
                                        Instant expiresAt, Instant closedAt, PaymentSummary payment,
-                                       List<OrderItemResponse> items) {
-        public static BookstoreOrderDetail from(OrderDetail d) {
+                                       String whatsappUrl, List<OrderItemResponse> items) {
+        public static BookstoreOrderDetail from(OrderDetail d, String whatsappUrl) {
             Order o = d.order();
             return new BookstoreOrderDetail(o.id(), o.code(), o.status(), o.quantity(), o.paymentMethod(), o.offerId(),
                     o.offerTitle(), money(o.unitPrice()), money(o.total()), o.currency(), o.listLabel(),
@@ -116,7 +116,7 @@ public final class OrderResponses {
                     new BuyerResponse(o.buyer().name(), o.buyer().email(), o.buyer().phone()), o.anonymized(),
                     o.rejectReason(), o.createdAt(), o.updatedAt(),
                     OrderModels.WITH_DEADLINE.contains(o.status()) ? o.expiresAt() : null, o.closedAt(),
-                    PaymentSummary.from(d), d.items().stream().map(OrderItemResponse::from).toList());
+                    PaymentSummary.from(d), whatsappUrl, d.items().stream().map(OrderItemResponse::from).toList());
         }
     }
 }

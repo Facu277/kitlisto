@@ -94,10 +94,11 @@ class SecurityArchitectureRulesTest {
             .because("todo servicio de un modulo de negocio opera dentro del puente RLS");
 
     static final ArchRule ONLY_ORDERS_OPEN_SCOPED_TRANSACTIONS = noClasses()
-            .that().resideOutsideOfPackages("com.kitlisto.orders..", "com.kitlisto.tenancy..", "com.kitlisto.offers..")
+            .that().resideOutsideOfPackages("com.kitlisto.orders..", "com.kitlisto.tenancy..", "com.kitlisto.offers..",
+                    "com.kitlisto.messaging..")
             .should().dependOnClassesThat().areAssignableTo(ScopedTransactions.class)
-            .because("las transacciones de sistema (sin sesion) solo corresponden a pedidos de invitados y su mantenimiento; "
-                    + "offers solo consulta el tenant fijado");
+            .because("las transacciones de sistema (sin sesion) solo corresponden a pedidos de invitados, sus mensajes y "
+                    + "su mantenimiento; offers solo consulta el tenant fijado");
 
     static final ArchRule MARKETPLACE_SERVICES_ARE_MARKETPLACE_TRANSACTIONAL = classes()
             .that().areAnnotatedWith(Service.class).and().resideInAPackage("com.kitlisto.marketplace..")

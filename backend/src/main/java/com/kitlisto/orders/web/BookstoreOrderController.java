@@ -1,6 +1,7 @@
 package com.kitlisto.orders.web;
 
 import com.kitlisto.orders.OrderService;
+import com.kitlisto.orders.OrderWhatsApp;
 import com.kitlisto.orders.web.OrderRequests.RejectOrderRequest;
 import com.kitlisto.orders.web.OrderResponses.BookstoreOrderDetail;
 import com.kitlisto.orders.web.OrderResponses.BookstoreOrderSummary;
@@ -29,8 +30,10 @@ import java.util.UUID;
 public class BookstoreOrderController {
 
     private final OrderService orders;
+    private final OrderWhatsApp whatsApp;
 
-    public BookstoreOrderController(OrderService orders) {
+    public BookstoreOrderController(OrderService orders, OrderWhatsApp whatsApp) {
+        this.whatsApp = whatsApp;
         this.orders = orders;
     }
 
@@ -50,7 +53,7 @@ public class BookstoreOrderController {
     @PreAuthorize("hasAnyRole('BOOKSTORE_OWNER','BOOKSTORE_STAFF')")
     @Operation(summary = "Detalle del pedido con los datos de contacto del comprador")
     public BookstoreOrderDetail get(@PathVariable UUID id) {
-        return BookstoreOrderDetail.from(orders.get(id));
+        return detail(orders.get(id));
     }
 
     @PostMapping("/{id}/confirm")
@@ -58,7 +61,7 @@ public class BookstoreOrderController {
     @Operation(summary = "Confirma un pedido pendiente (solo propietario)")
     public BookstoreOrderDetail confirm(@PathVariable UUID id) {
         orders.settle(id);
-        return BookstoreOrderDetail.from(orders.confirm(id));
+        return detail(orders.confirm(id));
     }
 
     @PostMapping("/{id}/reject")
@@ -68,7 +71,7 @@ public class BookstoreOrderController {
                                        @Valid @RequestBody(required = false) RejectOrderRequest body) {
         String reason = body == null || body.reason() == null || body.reason().isBlank() ? null : body.reason().strip();
         orders.settle(id);
-        return BookstoreOrderDetail.from(orders.reject(id, reason));
+        return detail(orders.reject(id, reason));
     }
 
     @PostMapping("/{id}/prepare")
@@ -76,7 +79,7 @@ public class BookstoreOrderController {
     @Operation(summary = "Marca el pedido confirmado como en preparación")
     public BookstoreOrderDetail prepare(@PathVariable UUID id) {
         orders.settle(id);
-        return BookstoreOrderDetail.from(orders.prepare(id));
+        return detail(orders.prepare(id));
     }
 
     @PostMapping("/{id}/ready")
@@ -84,7 +87,7 @@ public class BookstoreOrderController {
     @Operation(summary = "Marca el pedido como listo para retirar")
     public BookstoreOrderDetail ready(@PathVariable UUID id) {
         orders.settle(id);
-        return BookstoreOrderDetail.from(orders.ready(id));
+        return detail(orders.ready(id));
     }
 
     @PostMapping("/{id}/complete")
@@ -92,6 +95,10 @@ public class BookstoreOrderController {
     @Operation(summary = "Marca el pedido como entregado")
     public BookstoreOrderDetail complete(@PathVariable UUID id) {
         orders.settle(id);
-        return BookstoreOrderDetail.from(orders.complete(id));
+        return detail(orders.complete(id));
+    }
+
+    private BookstoreOrderDetail detail(com.kitlisto.orders.OrderModels.OrderDetail d) {
+        return BookstoreOrderDetail.from(d, whatsApp.url(d.order()));
     }
 }

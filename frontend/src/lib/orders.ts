@@ -196,6 +196,7 @@ export interface BookstoreOrderDetail {
   expiresAt: string | null;
   closedAt: string | null;
   payment: OrderPayment;
+  whatsappUrl: string | null;
   items: OrderItem[];
 }
 
@@ -274,6 +275,11 @@ export function resolvePayment(
     { outcome },
     { [TOKEN_HEADER]: token },
   );
+}
+
+/** Pide reenviar el enlace privado al email del pedido. La respuesta es siempre la misma (no revela si existe). */
+export function resendOrderLink(code: string, email: string): Promise<void> {
+  return apiRequest<void>("POST", "/orders/link-resend", { code: code.trim(), email: email.trim() });
 }
 
 export function bookstoreOrders(status: OrderStatus | null, page: number): Promise<PageResult<BookstoreOrderSummary>> {

@@ -27,6 +27,8 @@ public final class ErrorCodes {
     public static final String ORDER_RATE_LIMITED = "ORDER_RATE_LIMITED";
     public static final String ORDER_INVALID = "ORDER_INVALID";
     public static final String PAYMENT_IN_PROGRESS = "PAYMENT_IN_PROGRESS";
+    public static final String CONVERSATION_CLOSED = "CONVERSATION_CLOSED";
+    public static final String MESSAGE_INVALID = "MESSAGE_INVALID";
     public static final String LIST_NOT_AVAILABLE = "LIST_NOT_AVAILABLE";
     public static final String STORE_DUPLICATE = "STORE_DUPLICATE";
     public static final String STORE_ARCHIVED = "STORE_ARCHIVED";

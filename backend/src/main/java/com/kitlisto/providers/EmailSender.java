@@ -31,7 +31,9 @@ public interface EmailSender {
         ORDER_CREATED("Recibimos tu pedido en KitListo",
                 "La librería tiene 48 horas para confirmarlo. Con este enlace podés ver el estado o cancelarlo."),
         ORDER_STATUS_CHANGED("Tu pedido en KitListo cambió de estado",
-                "El estado de uno de tus pedidos cambió. Ingresá a KitListo para ver el detalle.");
+                "El estado de uno de tus pedidos cambió. Ingresá a KitListo para ver el detalle."),
+        ORDER_LINK_RESENT("Tu enlace para ver el pedido en KitListo",
+                "Pediste un enlace nuevo para ver tu pedido. El enlace anterior ya no funciona.");
 
         private final String subject;
         private final String text;

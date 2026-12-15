@@ -27,10 +27,10 @@ class ModularityTests {
     }
 
     @Test
-    void allFourteenModulesExist() {
+    void allFifteenModulesExist() {
         Set<String> names = modules.stream().map(m -> m.getIdentifier().toString()).collect(Collectors.toSet());
         assertThat(names).containsExactlyInAnyOrder("providers", "shared", "tenancy", "audit", "identity", "catalog",
-                "academics", "schoollists", "stores", "mappings", "offers", "marketplace", "orders", "demo");
+                "academics", "schoollists", "stores", "mappings", "offers", "marketplace", "orders", "messaging", "demo");
     }
 
     @Test
@@ -51,6 +51,8 @@ class ModularityTests {
         // orders: pedidos de invitados; lee la oferta visible del portal y reserva stock con la API de offers.
         assertThat(dependenciesOf("orders")).isSubsetOf("tenancy", "audit", "shared", "offers", "marketplace",
                 "providers");
+        // messaging: conversacion del pedido; resuelve el pedido con la fachada publica de orders.
+        assertThat(dependenciesOf("messaging")).isSubsetOf("tenancy", "audit", "shared", "providers", "orders");
         assertThat(dependenciesOf("demo")).isSubsetOf("tenancy", "shared");
         assertThat(dependenciesOf("providers")).isEmpty();
     }

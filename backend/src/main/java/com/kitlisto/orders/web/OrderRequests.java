@@ -44,6 +44,16 @@ public final class OrderRequests {
     public record ResolvePaymentRequest(@NotNull @Pattern(regexp = "APPROVED|REJECTED") String outcome) {
     }
 
+    /** Reenvio del enlace privado: codigo del pedido y el email que se dejo al pedir. */
+    public record ResendLinkRequest(@NotBlank @Size(max = 11) String code,
+                                    @NotBlank @Size(max = 254) @SafeText String email) {
+
+        @Override
+        public String toString() {
+            return "ResendLinkRequest[***]";
+        }
+    }
+
     public record RejectOrderRequest(@Size(max = 300) @SafeText String reason) {
 
         @Override

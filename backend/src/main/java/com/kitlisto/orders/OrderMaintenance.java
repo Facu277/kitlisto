@@ -9,6 +9,7 @@ import com.kitlisto.tenancy.ScopedTransactions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -33,9 +34,12 @@ public class OrderMaintenance {
     private final OrderLifecycle lifecycle;
     private final AuditLog audit;
     private final Duration retention;
+    private final ApplicationEventPublisher events;
 
     OrderMaintenance(ScopedTransactions scopes, OrderRepository orders, OrderLifecycle lifecycle, AuditLog audit,
-                     @Value("${kitlisto.orders.contact-retention-days:365}") int retentionDays) {
+                     @Value("${kitlisto.orders.contact-retention-days:365}") int retentionDays,
+                     ApplicationEventPublisher events) {
+        this.events = events;
         if (retentionDays < 1) {
             throw new IllegalArgumentException("kitlisto.orders.contact-retention-days debe ser >= 1");
         }
@@ -70,6 +74,7 @@ public class OrderMaintenance {
             done += scopes.inTenant(d.tenantId(), () -> {
                 int changed = orders.anonymize(d.tenantId(), d.id(), now);
                 if (changed > 0) {
+                    events.publishEvent(new OrderAnonymized(d.tenantId(), d.id())); // borra mensajes (misma tx)
                     audit.record(AuditEvent.of("ORDER_ANONYMIZED", AuditOutcome.SUCCESS, ActorType.SYSTEM,
                             d.tenantId(), null, "customer_order", d.id(), Map.of()));
                 }

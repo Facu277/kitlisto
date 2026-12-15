@@ -152,6 +152,19 @@ class OrderRepository {
                         .param(status).query(Long.class).single();
     }
 
+    /** Pedidos no anonimizados con ese codigo (modo busqueda por codigo, sin tenant). */
+    List<Order> findByCode(String code) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM customer_order WHERE code = ? LIMIT 10")
+                .param(code).query(MAPPER).list();
+    }
+
+    /** Enlace nuevo por reenvio, como mucho uno cada {@code notBefore}. Devuelve si se roto. */
+    boolean rotateTokenForResend(UUID tenantId, UUID id, String tokenHash, Instant now, Instant notBefore) {
+        return jdbc.sql("UPDATE customer_order SET access_token_hash = ?, link_resent_at = ? WHERE id = ? AND tenant_id = ? "
+                        + "AND anonymized_at IS NULL AND (link_resent_at IS NULL OR link_resent_at <= ?)")
+                .param(tokenHash).param(utc(now)).param(id).param(tenantId).param(utc(notBefore)).update() == 1;
+    }
+
     void rotateToken(UUID tenantId, UUID id, String tokenHash) {
         jdbc.sql("UPDATE customer_order SET access_token_hash = ? WHERE id = ? AND tenant_id = ?")
                 .param(tokenHash).param(id).param(tenantId).update();

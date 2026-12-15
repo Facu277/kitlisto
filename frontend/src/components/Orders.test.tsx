@@ -302,6 +302,7 @@ describe("pedidos de la librería", () => {
     expiresAt: ORDER.expiresAt,
     closedAt: null,
     payment: ORDER.payment,
+    whatsappUrl: null,
     items: ORDER.items,
   };
 
@@ -321,12 +322,14 @@ describe("pedidos de la librería", () => {
         page([{ ...DETAIL_BOOKSTORE, buyerName: "Adulto Ficticio", storeName: "Centro" }]),
       ),
       "GET /api/v1/bookstore/orders?page=0&size=20&status=COMPLETED": json(200, page([])),
+      "GET /api/v1/bookstore/messages/unread": json(200, { total: 2, orders: [{ orderId: "ord1", unread: 2 }] }),
     });
     render(<BookstoreOrderList />);
     expect(await screen.findByRole("link", { name: ORDER.code })).toHaveAttribute("href", "/orders/ord1");
+    expect(await screen.findByText("2 mensajes nuevos")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Estado"), "COMPLETED");
     expect(await screen.findByText("No hay pedidos en ese estado.")).toBeInTheDocument();
-    expect(calls).toHaveLength(2);
+    expect(calls.filter((c) => c.url.includes("/bookstore/orders"))).toHaveLength(2);
   });
 
   it("la persona propietaria rechaza con motivo; el personal no ve confirmar ni rechazar", async () => {

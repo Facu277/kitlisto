@@ -216,6 +216,66 @@ class DatabaseSecurityIT extends AbstractApiIT {
     }
 
     @Test
+    void orderCodeLookupModeOnlySeesNonAnonymizedOrdersWithThatCodeAndCannotWrite() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        UUID order = insertOrder(a, null, "CONFIRMED");
+        UUID other = insertOrder(a, null, "REQUESTED");
+        String code = admin.queryForObject("SELECT code FROM customer_order WHERE id = ?", String.class, order);
+        insertConversationWithMessage(a, order);
+
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.order_lookup_code', '" + code + "', false)");
+            assertThat(count(c, "SELECT count(*) FROM customer_order")).as("solo ese codigo").isOne();
+            assertThat(count(c, "SELECT count(*) FROM customer_order WHERE id = ?", other)).isZero();
+            assertThat(count(c, "SELECT count(*) FROM conversation")).as("nada de mensajeria").isZero();
+            assertThat(count(c, "SELECT count(*) FROM message")).isZero();
+            assertThat(update(c, "UPDATE customer_order SET buyer_email = NULL WHERE id = ?", order)).isZero();
+            // Con tenant fijado el modo no aplica (solo RLS por tenant).
+            DbConnections.bindSession(c, data.createBookstore().tenantId(), null);
+            assertThat(count(c, "SELECT count(*) FROM customer_order WHERE id = ?", order)).isZero();
+        }
+        admin.update("UPDATE customer_order SET buyer_name = NULL, buyer_email = NULL, buyer_phone = NULL, "
+                + "status = 'CANCELLED', closed_at = now(), anonymized_at = now() WHERE id = ?", order);
+        try (Connection c = DbConnections.app()) {
+            execute(c, "SELECT set_config('app.order_lookup_code', '" + code + "', false)");
+            assertThat(count(c, "SELECT count(*) FROM customer_order")).as("anonimizado: invisible").isZero();
+        }
+    }
+
+    @Test
+    void conversationsAndMessagesAreIsolatedByTenant() throws Exception {
+        TestData.Bookstore a = data.createBookstore();
+        TestData.Bookstore b = data.createBookstore();
+        UUID orderA = insertOrder(a, "c".repeat(63) + "3", "REQUESTED");
+        insertConversationWithMessage(a, orderA);
+        try (Connection c = DbConnections.app()) {
+            DbConnections.bindSession(c, b.tenantId(), null);
+            assertThat(count(c, "SELECT count(*) FROM conversation")).isZero();
+            assertThat(count(c, "SELECT count(*) FROM message")).isZero();
+            UUID conversationA = admin.queryForObject("SELECT id FROM conversation WHERE order_id = ?", UUID.class,
+                    orderA);
+            assertDenied(c, "INSERT INTO message (tenant_id, conversation_id, author, body, data_origin) VALUES ('"
+                    + a.tenantId() + "', '" + conversationA + "', 'BUYER', 'x', 'synthetic')");
+            assertThat(update(c, "DELETE FROM message WHERE conversation_id = ?", conversationA)).isZero();
+        }
+        try (Connection c = DbConnections.app()) {
+            // Modo enlace: la conversacion no se lee por enlace (el comprador pasa por el backend, fijado al tenant).
+            execute(c, "SELECT set_config('app.order_token_hash', '" + "c".repeat(63) + "3', false)");
+            assertThat(count(c, "SELECT count(*) FROM customer_order")).isOne();
+            assertThat(count(c, "SELECT count(*) FROM message")).isZero();
+        }
+    }
+
+    private void insertConversationWithMessage(TestData.Bookstore store, UUID order) {
+        UUID offer = admin.queryForObject("SELECT offer_id FROM customer_order WHERE id = ?", UUID.class, order);
+        UUID conversation = admin.queryForObject("INSERT INTO conversation (tenant_id, kind, order_id, offer_id, "
+                + "data_origin) VALUES (?, 'ORDER', ?, ?, 'synthetic') RETURNING id", UUID.class, store.tenantId(), order,
+                offer);
+        admin.update("INSERT INTO message (tenant_id, conversation_id, author, body, data_origin) "
+                + "VALUES (?, ?, 'BUYER', 'Mensaje ficticio', 'synthetic')", store.tenantId(), conversation);
+    }
+
+    @Test
     void maintenanceModeOnlyListsPendingOrClosedOrdersAndCannotWrite() throws Exception {
         TestData.Bookstore a = data.createBookstore();
         UUID pending = insertOrder(a, null, "REQUESTED");
@@ -626,7 +686,8 @@ class DatabaseSecurityIT extends AbstractApiIT {
                    AND has_function_privilege('kitlisto_app', p.oid, 'EXECUTE')
                  ORDER BY p.proname""", String.class))
                 .containsExactly("app_current_tenant_id", "app_current_user_id", "app_is_maintenance",
-                        "app_is_marketplace", "app_is_readable_institution", "app_order_token_hash");
+                        "app_is_marketplace", "app_is_readable_institution", "app_order_lookup_code",
+                        "app_order_token_hash");
         assertThat(admin.queryForList("""
                 SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                  WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')

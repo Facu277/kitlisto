@@ -46,10 +46,12 @@ class OrderLifecycle {
     private final AuditLog audit;
     private final Clock clock;
     private final Duration paymentWindow;
+    private final OrderNotifier notifier;
 
     OrderLifecycle(OrderRepository orders, OfferStockLedger stock, PaymentProvider payments,
                    ObjectProvider<PaymentSimulator> simulator, AuditLog audit, Clock clock,
-                   @Value("${kitlisto.orders.payment-window:PT10M}") Duration paymentWindow) {
+                   @Value("${kitlisto.orders.payment-window:PT10M}") Duration paymentWindow, OrderNotifier notifier) {
+        this.notifier = notifier;
         this.orders = orders;
         this.stock = stock;
         this.payments = payments;
@@ -124,6 +126,7 @@ class OrderLifecycle {
         }
         audit.record(AuditEvent.of("ORDER_" + to, AuditOutcome.SUCCESS, actor, current.tenantId(), userId,
                 "customer_order", current.id(), metadata));
+        notifier.statusChanged(current, to);
         return updated;
     }
 

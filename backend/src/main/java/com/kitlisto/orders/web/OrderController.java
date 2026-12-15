@@ -5,6 +5,7 @@ import com.kitlisto.orders.OrderModels.Created;
 import com.kitlisto.orders.OrderModels.NewOrder;
 import com.kitlisto.orders.OrderTokens;
 import com.kitlisto.orders.web.OrderRequests.CreateOrderRequest;
+import com.kitlisto.orders.web.OrderRequests.ResendLinkRequest;
 import com.kitlisto.orders.web.OrderRequests.ResolvePaymentRequest;
 import com.kitlisto.orders.web.OrderRequests.SimulatedPaymentRequest;
 import com.kitlisto.providers.PaymentProvider;
@@ -91,6 +92,14 @@ public class OrderController {
                                                        @Valid @RequestBody ResolvePaymentRequest body) {
         return ResponseEntity.ok().header("Cache-Control", "no-store").body(PublicOrderResponse.from(
                 orders.resolvePayment(checked(token), paymentId, PaymentProvider.Status.valueOf(body.outcome()))));
+    }
+
+    @PostMapping(path = "/link-resend", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("permitAll()")
+    @Operation(summary = "Reenvia un enlace privado nuevo al email del pedido; responde 202 exista o no el pedido")
+    public ResponseEntity<Void> resendLink(@Valid @RequestBody ResendLinkRequest body) {
+        orders.resendLink(body.code(), body.email());
+        return ResponseEntity.accepted().header("Cache-Control", "no-store").build();
     }
 
     private static String checked(String token) {

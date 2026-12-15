@@ -25,6 +25,7 @@ import {
   PAYMENT_STATUS_LABELS,
   paymentOptions,
   payOrder,
+  resendOrderLink,
   resolvePayment,
   type BookstoreOrderDetail,
   type BookstoreOrderSummary,
@@ -38,6 +39,8 @@ import {
 } from "@/lib/orders";
 import { CATEGORY_LABELS, formatDate } from "@/lib/school-lists";
 import { PROVINCE_LABELS, type Province } from "@/lib/stores";
+import { bookstoreUnread } from "@/lib/messages";
+import { OrderConversation } from "./Messages";
 import { Pagination } from "./Pagination";
 
 const INPUT = "rounded-md border border-slate-300 px-3 py-2";
@@ -422,6 +425,7 @@ export function BuyerOrder({ token }: { token: string }) {
         <Link href="/kits" className="text-sky-800 underline">
           Ir a buscar kits
         </Link>
+        {state.notFound && <ResendLinkForm />}
       </div>
     );
   }
@@ -483,6 +487,7 @@ export function BuyerOrder({ token }: { token: string }) {
         <SimulatedPayment token={token} order={order} onChange={(data) => setState({ kind: "ready", data })} />
       )}
       <ItemsTable items={order.items} caption="Composición del kit pedido" />
+      <OrderConversation side={{ kind: "buyer", token }} />
       {order.cancellable && !confirming && (
         <button type="button" onClick={() => setConfirming(true)} className={SECONDARY}>
           Cancelar pedido
@@ -666,6 +671,76 @@ function SimulatedPayment({
   );
 }
 
+/**
+ * Pide reenviar el enlace privado al email del pedido. La respuesta es siempre la misma, exista o no el pedido, para no
+ * revelar pedidos ni emails. Si el comprador dejó solo teléfono, tiene que pedírselo a la librería.
+ */
+export function ResendLinkForm() {
+  const [code, setCode] = useState("");
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    if (!/^KL-[0-9A-Fa-f]{8}$/.test(code.trim())) return setError("El código tiene el formato KL-XXXXXXXX.");
+    if (!email.trim()) return setError("Ingresá el email que dejaste al pedir.");
+    setSending(true);
+    try {
+      await resendOrderLink(code, email);
+      setDone(true);
+    } catch (err) {
+      setError(orderError(err, "No pudimos procesar la solicitud. Intentá de nuevo en unos minutos."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <p role="status" className="rounded-md bg-slate-50 p-3 text-sm">
+        Si el código y el email coinciden con un pedido, te enviamos un enlace nuevo. El enlace anterior deja de
+        funcionar.
+      </p>
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} noValidate className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 className="font-semibold">¿Perdiste el enlace de tu pedido?</h2>
+      <p className="text-sm text-slate-600">
+        Ingresá el código del pedido y el email que dejaste. Si solo dejaste teléfono, pedile el enlace a la librería.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex flex-col text-sm">
+          Código del pedido
+          <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={11} className={INPUT} />
+        </label>
+        <label className="flex min-w-56 flex-1 flex-col text-sm">
+          Email
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            maxLength={254}
+            autoComplete="email"
+            className={INPUT}
+          />
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+      <button type="submit" disabled={sending} className={PRIMARY}>
+        {sending ? "Enviando…" : "Enviarme un enlace nuevo"}
+      </button>
+    </form>
+  );
+}
+
 // ---------------------------------------------------------------- librería
 
 const FILTERS: (OrderStatus | null)[] = [
@@ -684,6 +759,19 @@ export function BookstoreOrderList() {
   const [status, setStatus] = useState<OrderStatus | null>(null);
   const [page, setPage] = useState(0);
   const [state, setState] = useState<Load<PageResult<BookstoreOrderSummary>>>({ kind: "loading" });
+  const [unread, setUnread] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let active = true;
+    bookstoreUnread()
+      .then((data) => {
+        if (active) setUnread(Object.fromEntries(data.orders.map((o) => [o.orderId, o.unread])));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -752,6 +840,11 @@ export function BookstoreOrderList() {
                     <Link href={`/orders/${o.id}`} className="text-sky-800 underline">
                       {o.code}
                     </Link>
+                    {unread[o.id] ? (
+                      <span className="ml-2 rounded-full bg-amber-200 px-2 text-xs">
+                        {unread[o.id]} {unread[o.id] === 1 ? "mensaje nuevo" : "mensajes nuevos"}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-3 py-2">{ORDER_STATUS_LABELS[o.status]}</td>
                   <td className="px-3 py-2">
@@ -863,6 +956,19 @@ export function BookstoreOrderPanel({ orderId, isOwner }: { orderId: string; isO
             <p>{order.buyer.name}</p>
             {order.buyer.email && <p>Email: {order.buyer.email}</p>}
             {order.buyer.phone && <p>Teléfono: {order.buyer.phone}</p>}
+            {order.whatsappUrl && (
+              <p>
+                <a
+                  href={order.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sky-800 underline"
+                >
+                  Abrir WhatsApp con un mensaje sugerido
+                </a>{" "}
+                <span className="text-xs text-slate-600">(no se envía nada automáticamente)</span>
+              </p>
+            )}
             <p className="text-xs text-slate-600">Usalos solo para gestionar este pedido.</p>
           </>
         )}
@@ -882,6 +988,7 @@ export function BookstoreOrderPanel({ orderId, isOwner }: { orderId: string; isO
         <p className="text-sm text-slate-600">Pedido el {formatDateTime(order.createdAt)}</p>
       </section>
       <ItemsTable items={order.items} caption="Composición del kit pedido" />
+      <OrderConversation side={{ kind: "bookstore", orderId }} />
       {actions.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {actions

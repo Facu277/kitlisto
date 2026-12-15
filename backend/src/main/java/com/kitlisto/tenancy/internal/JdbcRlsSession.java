@@ -75,6 +75,17 @@ class JdbcRlsSession implements RlsSession {
     }
 
     @Override
+    public void bindOrderLookup(String code) {
+        requireTransaction();
+        if (code == null || !code.matches("KL-[0-9A-F]{8}")) {
+            throw new IllegalArgumentException("Codigo de pedido invalido");
+        }
+        jdbc.sql("SET TRANSACTION READ ONLY").update();
+        jdbc.sql("SELECT set_config('app.order_lookup_code', ?, true), set_config('app.tenant_id', '', true), "
+                + "set_config('app.user_id', '', true)").param(code).query().singleRow();
+    }
+
+    @Override
     public void bindMaintenance() {
         requireTransaction();
         jdbc.sql("SET TRANSACTION READ ONLY").update();

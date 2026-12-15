@@ -102,7 +102,7 @@ async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     throw await toApiError(response);
   }
-  if (response.status === 204 || response.headers.get("Content-Length") === "0") {
+  if (response.status === 204 || response.status === 202 || response.headers.get("Content-Length") === "0") {
     return undefined as T;
   }
   return (await response.json()) as T;

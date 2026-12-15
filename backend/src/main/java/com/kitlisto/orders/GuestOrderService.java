@@ -58,10 +58,12 @@ public class GuestOrderService {
     private final AuditLog audit;
     private final PaymentProvider payments;
     private final ObjectProvider<PaymentSimulator> simulator;
+    private final OrderNotifier notifier;
 
     GuestOrderService(MarketplaceService marketplace, ScopedTransactions scopes, OrderRepository orders,
                       OrderLifecycle lifecycle, OfferStockLedger stock, EmailSender email, AuditLog audit,
-                      PaymentProvider payments, ObjectProvider<PaymentSimulator> simulator) {
+                      PaymentProvider payments, ObjectProvider<PaymentSimulator> simulator, OrderNotifier notifier) {
+        this.notifier = notifier;
         this.payments = payments;
         this.simulator = simulator;
         this.marketplace = marketplace;
@@ -250,6 +252,38 @@ public class GuestOrderService {
             }
             return lifecycle.detail(order);
         });
+    }
+
+    /**
+     * Reenvia un enlace privado nuevo al email del pedido si el codigo y el email coinciden (el anterior deja de valer).
+     * No informa si el pedido existe: el llamador responde siempre lo mismo. Como mucho un reenvio cada 10 minutos.
+     */
+    public void resendLink(String rawCode, String rawEmail) {
+        String code = rawCode == null ? "" : rawCode.strip().toUpperCase(java.util.Locale.ROOT);
+        String mail = rawEmail == null ? "" : rawEmail.strip();
+        if (!code.matches("KL-[0-9A-F]{8}") || mail.length() > EmailSender.MAX_RECIPIENT_LENGTH
+                || !EmailSender.RECIPIENT_PATTERN.matcher(mail).matches()) {
+            throw invalid("Revisá el código del pedido (KL-XXXXXXXX) y el email.");
+        }
+        List<Order> matches = scopes.withOrderCode(code, () -> orders.findByCode(code)).stream()
+                .filter(o -> o.buyer().email() != null && o.buyer().email().equalsIgnoreCase(mail))
+                .toList();
+        for (Order match : matches) {
+            String token = OrderTokens.newToken();
+            boolean rotated = scopes.inTenant(match.tenantId(), () -> {
+                var now = lifecycle.now();
+                boolean done = orders.rotateTokenForResend(match.tenantId(), match.id(), OrderTokens.hash(token), now,
+                        now.minus(java.time.Duration.ofMinutes(10)));
+                if (done) {
+                    audit.record(AuditEvent.of("ORDER_LINK_RESENT", AuditOutcome.SUCCESS, ActorType.GUEST,
+                            match.tenantId(), null, "customer_order", match.id(), Map.of()));
+                }
+                return done;
+            });
+            if (rotated) {
+                notifier.linkResent(match.buyer().email(), token);
+            }
+        }
     }
 
     private PaymentSimulator requireSimulator() {

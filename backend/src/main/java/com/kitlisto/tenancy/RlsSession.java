@@ -33,6 +33,12 @@ public interface RlsSession {
      */
     void bindOrderToken(String tokenHash);
 
+    /**
+     * Modo busqueda por codigo de pedido (reenvio del enlace): solo lectura, sin tenant ni usuario; solo ve los pedidos
+     * no anonimizados con ese codigo ({@code KL-XXXXXXXX}).
+     */
+    void bindOrderLookup(String code);
+
     /** Modo mantenimiento: transaccion de solo lectura con app.maintenance = on, sin tenant ni usuario. */
     void bindMaintenance();
 

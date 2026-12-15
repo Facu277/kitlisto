@@ -30,6 +30,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   OFFER_NOT_ORDERABLE: "Esta oferta ya no se puede pedir desde KitListo. Consultá en la sucursal o elegí otra.",
   IDEMPOTENCY_CONFLICT: "Esta solicitud ya se usó para otro pedido. Recargá la página e intentá de nuevo.",
   PAYMENT_IN_PROGRESS: "Hay un pago pendiente: resolvelo antes de intentar otro.",
+  CONVERSATION_CLOSED: "La conversación de este pedido está cerrada.",
+  MESSAGE_INVALID: "El mensaje debe tener entre 1 y 1000 caracteres.",
   ORDER_INVALID: "Revisá los datos del pedido.",
   ORDER_RATE_LIMITED: "Hiciste muchos pedidos o consultas seguidas. Esperá unos minutos y volvé a intentar.",
   INVALID_ORDER_TRANSITION: "Esa acción no está disponible en el estado actual del pedido. Recargá la página.",
