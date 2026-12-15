@@ -9,15 +9,24 @@ frontend/e2e/.artifacts/
 frontend/out/
 frontend/coverage/
 frontend/next-env.d.ts
+frontend/blob-report/
+frontend/playwright/.cache/
 *.tsbuildinfo
 node_modules/
+.eslintcache
+.npm/
+.mvn/wrapper/maven-wrapper.jar
 
 # IDE / OS
 .idea/
 *.iml
 .vscode/
+*.swp
+*~
+.history/
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Entorno y secretos: nunca versionar
 .env
@@ -39,6 +48,19 @@ secrets/
 *.log
 logs/
 infra/data/
+# Volcados de base y de memoria: pueden contener datos
+*.dump
+*.backup
+*.hprof
 
 # Claude Code: configuración local personal
 .claude/settings.local.json
+.claude/worktrees/
+
+# Skills instalados localmente con `npx skills add` (cada uno instala los suyos).
+# Los skills del proyecto ya versionados en .claude/skills/ se mantienen.
+.agents/
+skills-lock.json
+.claude/skills/*
+!.claude/skills/frontend-design/
+!.claude/skills/ui-ux-pro-max/
