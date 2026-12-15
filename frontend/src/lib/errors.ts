@@ -42,6 +42,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   INVALID_TENANT_TRANSITION: "La cuenta no está en un estado que permita ese cambio. Recargá la página.",
   INVITATION_NOT_PENDING: "La cuenta responsable ya está activa: no hay invitación para reenviar.",
   USER_NOT_MANAGEABLE: "Ese usuario no se puede gestionar desde acá o ya está en ese estado.",
+  CONVERSATION_EMPTY: "Todavía no hay mensajes para denunciar.",
+  REPORT_NOT_OPEN: "La denuncia ya está resuelta: los mensajes dejaron de estar disponibles.",
   PASSWORD_INVALID: "Revisá la contraseña: la actual debe ser correcta y la nueva tener entre 12 y 128 caracteres.",
   ACCOUNT_RATE_LIMITED: "Demasiados intentos. Esperá unos minutos y volvé a intentar.",
   MFA_INVALID: "El código no es válido. Revisá la hora del teléfono y probá con el código actual.",

@@ -20,7 +20,7 @@ class InquiryRepository {
 
     private static final String COLUMNS = "id, tenant_id, offer_id, offer_title, seller_name, status, buyer_name, "
             + "buyer_email, created_at, last_activity_at, closed_at, anonymized_at, buyer_read_seq, bookstore_read_seq, "
-            + "idempotency_key";
+            + "idempotency_key, moderation_closed_at";
 
     private static final RowMapper<Inquiry> MAPPER = (rs, n) -> new Inquiry(rs.getObject("id", UUID.class),
             rs.getObject("tenant_id", UUID.class), rs.getObject("offer_id", UUID.class), rs.getString("offer_title"),
@@ -29,7 +29,8 @@ class InquiryRepository {
             instant(rs.getObject("last_activity_at", OffsetDateTime.class)),
             instant(rs.getObject("closed_at", OffsetDateTime.class)),
             rs.getObject("anonymized_at", OffsetDateTime.class) != null, rs.getLong("buyer_read_seq"),
-            rs.getLong("bookstore_read_seq"), rs.getObject("idempotency_key", UUID.class));
+            rs.getLong("bookstore_read_seq"), rs.getObject("idempotency_key", UUID.class),
+            rs.getObject("moderation_closed_at", OffsetDateTime.class) != null);
 
     private static final RowMapper<Due> DUE = (rs, n) -> new Due(rs.getObject("id", UUID.class),
             rs.getObject("tenant_id", UUID.class));

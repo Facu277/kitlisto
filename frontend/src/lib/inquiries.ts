@@ -1,6 +1,6 @@
 import { apiRequest } from "@/lib/api";
 import type { PageResult } from "@/lib/catalog";
-import type { OrderMessage } from "@/lib/messages";
+import type { ConversationReport, OrderMessage, ReportReason } from "@/lib/messages";
 
 /** Consultas sobre ofertas sin pedido (Fase 5d). El enlace privado viaja en una cabecera, nunca en la URL de la API. */
 
@@ -23,6 +23,7 @@ export interface Inquiry {
   messages: OrderMessage[];
   unread: number;
   writable: boolean;
+  moderationClosed: boolean;
 }
 
 export interface CreatedInquiry {
@@ -74,6 +75,14 @@ export function buyerInquiryRead(token: string): Promise<void> {
 
 export function buyerInquiryClose(token: string): Promise<Inquiry> {
   return apiRequest<Inquiry>("POST", "/conversations/current/close", undefined, { [TOKEN_HEADER]: token });
+}
+
+export function buyerInquiryReport(token: string, reason: ReportReason): Promise<ConversationReport> {
+  return apiRequest<ConversationReport>("POST", "/conversations/current/report", { reason }, { [TOKEN_HEADER]: token });
+}
+
+export function bookstoreInquiryReport(id: string, reason: ReportReason): Promise<ConversationReport> {
+  return apiRequest<ConversationReport>("POST", `/bookstore/inquiries/${encodeURIComponent(id)}/report`, { reason });
 }
 
 export function resendInquiryLinks(email: string): Promise<void> {

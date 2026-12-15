@@ -7,6 +7,8 @@
  * <p>Administracion de plataforma (6a, {@code identity.admin}): vive aca porque la sesion del admin, su segundo factor
  * y las cuentas que crea (usuarios e invitaciones) son de identidad. Opera en modo admin de plataforma de RLS
  * ({@link com.kitlisto.tenancy.PlatformTransactions}) y usa {@code providers} solo para el email de invitacion.
+ * La moderacion de denuncias (6b) usa {@link com.kitlisto.messaging.ModerationQueries} dentro de esa transaccion: la
+ * base limita al admin a las conversaciones denunciadas y al texto solo con la denuncia abierta.
  */
-@org.springframework.modulith.ApplicationModule(displayName = "Identity", allowedDependencies = {"tenancy", "audit", "shared", "providers"})
+@org.springframework.modulith.ApplicationModule(displayName = "Identity", allowedDependencies = {"tenancy", "audit", "shared", "providers", "messaging"})
 package com.kitlisto.identity;

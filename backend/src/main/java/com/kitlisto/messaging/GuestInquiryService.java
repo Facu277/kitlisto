@@ -121,6 +121,13 @@ public class GuestInquiryService {
         });
     }
 
+    /** Denuncia la consulta del enlace (tambien si ya esta cerrada, mientras no se haya anonimizado). */
+    public MessagingModels.Report report(String token, MessagingModels.ReportReason reason) {
+        Inquiry inquiry = resolve(token);
+        return scopes.inTenant(inquiry.tenantId(),
+                () -> threads.report(inquiry, MessagingModels.BUYER, null, reason));
+    }
+
     public InquiryView close(String token) {
         Inquiry inquiry = resolve(token);
         String hash = InquiryTokens.hash(token);

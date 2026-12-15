@@ -126,6 +126,9 @@ export function AdminGate({ children }: { children: ReactNode }) {
                 <Link href="/admin" className="hover:underline">
                   Cuentas
                 </Link>
+                <Link href="/admin/reports" className="hover:underline">
+                  Denuncias
+                </Link>
                 <Link href="/admin/audit" className="hover:underline">
                   Auditoría
                 </Link>

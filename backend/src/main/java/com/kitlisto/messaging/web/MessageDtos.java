@@ -5,6 +5,7 @@ import com.kitlisto.messaging.MessagingModels.Message;
 import com.kitlisto.messaging.MessagingModels.Thread;
 import com.kitlisto.shared.SafeText;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -31,12 +32,31 @@ public final class MessageDtos {
         }
     }
 
-    /** {@code writableUntil}: hasta cuando se puede escribir si el pedido ya cerro (null si sigue abierto). */
+    /**
+     * {@code writableUntil}: hasta cuando se puede escribir si el pedido ya cerro (null si sigue abierto).
+     * {@code moderationClosed}: la cerro la administracion tras una denuncia.
+     */
     public record ThreadResponse(String orderCode, List<MessageResponse> messages, int unread, boolean writable,
-                                 Instant writableUntil) {
+                                 Instant writableUntil, boolean moderationClosed) {
         static ThreadResponse from(Thread t) {
             return new ThreadResponse(t.orderCode(), t.messages().stream().map(MessageResponse::from).toList(),
-                    t.unread(), t.writable(), t.writableUntil());
+                    t.unread(), t.writable(), t.writableUntil(), t.moderationClosed());
+        }
+    }
+
+    /** Denuncia: solo un motivo de la lista, sin texto libre. */
+    public record ReportRequest(@NotNull MessagingModels.ReportReason reason) {
+    }
+
+    /** {@code replayed}: ya habia una denuncia abierta de esta parte (se devuelve esa). */
+    public record ReportResponse(UUID id, String reason, String status, Instant createdAt, boolean replayed) {
+        static ReportResponse from(MessagingModels.Report r) {
+            return new ReportResponse(r.id(), r.reason(), r.status(), r.createdAt(), r.replayed());
+        }
+
+        static org.springframework.http.ResponseEntity<ReportResponse> entity(MessagingModels.Report r) {
+            return org.springframework.http.ResponseEntity.status(r.replayed() ? 200 : 201)
+                    .header("Cache-Control", "no-store").body(from(r));
         }
     }
 

@@ -9,6 +9,8 @@ import com.kitlisto.messaging.web.InquiryDtos.InquiryResponse;
 import com.kitlisto.messaging.web.InquiryDtos.ResendInquiryLinksRequest;
 import com.kitlisto.messaging.web.MessageDtos.MessageResponse;
 import com.kitlisto.messaging.web.MessageDtos.PostMessageRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -76,6 +78,14 @@ public class GuestInquiryController {
     public ResponseEntity<Void> read(@RequestHeader(TOKEN_HEADER) String token) {
         inquiries.read(token);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(path = "/current/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("permitAll()")
+    @Operation(summary = "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)")
+    public ResponseEntity<ReportResponse> report(@RequestHeader(TOKEN_HEADER) String token,
+                                                 @Valid @RequestBody ReportRequest body) {
+        return ReportResponse.entity(inquiries.report(token, body.reason()));
     }
 
     @PostMapping("/current/close")

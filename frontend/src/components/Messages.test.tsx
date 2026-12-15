@@ -17,6 +17,7 @@ const THREAD: MessageThread = {
   unread: 1,
   writable: true,
   writableUntil: null,
+  moderationClosed: false,
 };
 
 afterEach(() => {
@@ -28,6 +29,47 @@ function headersOf(init: RequestInit): Record<string, string> {
 }
 
 describe("OrderConversation", () => {
+  it("una parte denuncia con un motivo de la lista, ve el aviso de privacidad y no envía texto libre", async () => {
+    const { calls } = installFakeFetch({
+      "GET /api/v1/bookstore/orders/o1/messages": json(200, { ...THREAD, unread: 0 }),
+      "GET /api/v1/auth/csrf": json(200, CSRF),
+      "POST /api/v1/bookstore/orders/o1/messages/report": json(201, {
+        id: "r1",
+        reason: "ACOSO",
+        status: "OPEN",
+        createdAt: "2027-02-01T12:10:00Z",
+        replayed: false,
+      }),
+    });
+    render(<OrderConversation side={{ kind: "bookstore", orderId: "o1" }} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Denunciar conversación" }));
+    expect(screen.getByText(/la administración de KitListo podrá leer esta conversación/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Enviar denuncia" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Elegí un motivo");
+    await userEvent.selectOptions(screen.getByLabelText("Motivo"), "ACOSO");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar denuncia" }));
+    expect(await screen.findByText(/Recibimos la denuncia/)).toBeInTheDocument();
+    const post = calls.find((c) => c.url.endsWith("/messages/report"))!;
+    expect(JSON.parse(post.init.body as string)).toEqual({ reason: "ACOSO" });
+  });
+
+  it("una conversación cerrada por moderación se sigue leyendo pero no deja escribir", async () => {
+    installFakeFetch({
+      "GET /api/v1/orders/current/messages": json(200, {
+        ...THREAD,
+        unread: 0,
+        writable: false,
+        moderationClosed: true,
+      }),
+    });
+    render(<OrderConversation side={{ kind: "buyer", token: TOKEN }} />);
+
+    expect(await screen.findByText("Consulta ficticia")).toBeInTheDocument();
+    expect(screen.getByText(/cerró esta conversación después de revisar una denuncia/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Enviar" })).toBeNull();
+  });
+
   it("el comprador ve la conversación como texto, la marca leída y escribe con el token en una cabecera", async () => {
     const { calls } = installFakeFetch({
       "GET /api/v1/orders/current/messages": json(200, THREAD),

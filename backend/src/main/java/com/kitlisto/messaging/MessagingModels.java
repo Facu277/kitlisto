@@ -17,9 +17,12 @@ public final class MessagingModels {
     public record Message(UUID id, long seq, String author, String body, Instant createdAt) {
     }
 
-    /** Conversacion de un pedido vista por una de las partes. */
+    /**
+     * Conversacion de un pedido vista por una de las partes. {@code moderationClosed}: la cerro la administracion tras
+     * una denuncia (nadie vuelve a escribir).
+     */
     public record Thread(String orderCode, List<Message> messages, int unread, boolean writable,
-                         Instant writableUntil) {
+                         Instant writableUntil, boolean moderationClosed) {
     }
 
     public record UnreadByOrder(UUID orderId, int unread) {
@@ -32,7 +35,7 @@ public final class MessagingModels {
     public record Inquiry(UUID id, UUID tenantId, UUID offerId, String offerTitle, String sellerName, String status,
                           String buyerName, String buyerEmail, Instant createdAt, Instant lastActivityAt,
                           Instant closedAt, boolean anonymized, long buyerReadSeq, long bookstoreReadSeq,
-                          UUID idempotencyKey) {
+                          UUID idempotencyKey, boolean moderationClosed) {
 
         public boolean open() {
             return OPEN.equals(status);
@@ -64,6 +67,14 @@ public final class MessagingModels {
     record Due(UUID id, UUID tenantId) {
     }
 
-    record Conversation(UUID id, UUID tenantId, UUID orderId, long buyerReadSeq, long bookstoreReadSeq) {
+    record Conversation(UUID id, UUID tenantId, UUID orderId, long buyerReadSeq, long bookstoreReadSeq,
+                        Instant moderationClosedAt) {
+    }
+
+    /** Motivo de una denuncia: lista cerrada, sin texto libre (no suma datos personales). */
+    public enum ReportReason { ACOSO, SPAM, FRAUDE, DATOS_DE_TERCEROS, CONTENIDO_INAPROPIADO, OTRO }
+
+    /** Denuncia vista por la parte que la hizo. {@code replayed}: ya habia una abierta de esa parte. */
+    public record Report(UUID id, String reason, String status, Instant createdAt, boolean replayed) {
     }
 }

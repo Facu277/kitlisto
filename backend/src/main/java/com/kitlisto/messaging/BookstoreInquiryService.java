@@ -5,6 +5,8 @@ import com.kitlisto.messaging.MessagingModels.Inquiry;
 import com.kitlisto.messaging.MessagingModels.InquirySummary;
 import com.kitlisto.messaging.MessagingModels.InquiryView;
 import com.kitlisto.messaging.MessagingModels.Message;
+import com.kitlisto.shared.ConflictException;
+import com.kitlisto.shared.ErrorCodes;
 import com.kitlisto.shared.PageResult;
 import com.kitlisto.shared.ResourceNotFoundException;
 import com.kitlisto.tenancy.TenantContext;
@@ -49,6 +51,15 @@ public class BookstoreInquiryService {
 
     public void read(UUID id) {
         threads.markRead(find(id, false), MessagingModels.BOOKSTORE);
+    }
+
+    public MessagingModels.Report report(UUID id, MessagingModels.ReportReason reason) {
+        Inquiry inquiry = find(id, false);
+        if (inquiry.anonymized()) {
+            throw new ConflictException(ErrorCodes.CONVERSATION_EMPTY,
+                    "Los mensajes de esta consulta ya se borraron por plazo.");
+        }
+        return threads.report(inquiry, MessagingModels.BOOKSTORE, TenantContextHolder.require().userId(), reason);
     }
 
     public InquiryView close(UUID id) {

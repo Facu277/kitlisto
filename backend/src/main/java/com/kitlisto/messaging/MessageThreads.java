@@ -44,9 +44,11 @@ class MessageThreads {
     private final EmailSender email;
     private final AuditLog audit;
     private final Clock clock;
+    private final ConversationReports reports;
 
     MessageThreads(MessageRepository repository, MembershipDirectory memberships, EmailSender email, AuditLog audit,
-                   Clock clock) {
+                   Clock clock, ConversationReports reports) {
+        this.reports = reports;
         this.repository = repository;
         this.memberships = memberships;
         this.email = email;
@@ -60,7 +62,9 @@ class MessageThreads {
         long readSeq = conversation.map(c -> MessagingModels.BUYER.equals(side) ? c.buyerReadSeq() : c.bookstoreReadSeq())
                 .orElse(0L);
         int unread = (int) messages.stream().filter(m -> !m.author().equals(side) && m.seq() > readSeq).count();
-        return new Thread(order.code(), messages, unread, writable(order), writableUntil(order));
+        boolean moderated = conversation.map(c -> c.moderationClosedAt() != null).orElse(false);
+        return new Thread(order.code(), messages, unread, writable(order) && !moderated, writableUntil(order),
+                moderated);
     }
 
     Message post(OrderRef order, String side, UUID userId, String rawBody) {
@@ -71,6 +75,9 @@ class MessageThreads {
         }
         Instant now = clock.instant();
         Conversation conversation = repository.getOrCreate(order.tenantId(), order.orderId(), order.offerId());
+        if (conversation.moderationClosedAt() != null) {
+            throw moderationClosed();
+        }
         Message message = repository.insert(order.tenantId(), conversation.id(), side, userId, body, now);
         repository.markRead(order.tenantId(), conversation.id(), side);
         boolean buyer = MessagingModels.BUYER.equals(side);
@@ -78,6 +85,15 @@ class MessageThreads {
                 order.tenantId(), userId, "customer_order", order.orderId(), Map.of("author", side)));
         notifyOtherSide(order, conversation, buyer, now);
         return message;
+    }
+
+    /** Denuncia la conversacion del pedido. 409 si todavia no hay mensajes (no hay nada que revisar). */
+    MessagingModels.Report report(OrderRef order, String side, UUID userId, MessagingModels.ReportReason reason) {
+        Conversation conversation = repository.find(order.tenantId(), order.orderId())
+                .filter(c -> !repository.messages(order.tenantId(), c.id()).isEmpty())
+                .orElseThrow(() -> new ConflictException(ErrorCodes.CONVERSATION_EMPTY,
+                        "Todavía no hay mensajes en esta conversación."));
+        return reports.report(order.tenantId(), conversation.id(), side, userId, reason);
     }
 
     void read(OrderRef order, String side) {
@@ -105,6 +121,11 @@ class MessageThreads {
                 log.warn("No se pudo registrar el aviso de mensaje nuevo ({})", e.getClass().getSimpleName());
             }
         });
+    }
+
+    static ConflictException moderationClosed() {
+        return new ConflictException(ErrorCodes.CONVERSATION_CLOSED,
+                "La administración de KitListo cerró esta conversación después de revisar una denuncia.");
     }
 
     static boolean writable(OrderRef order, Instant now) {

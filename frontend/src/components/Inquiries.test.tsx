@@ -25,6 +25,7 @@ const INQUIRY: Inquiry = {
   ],
   unread: 1,
   writable: true,
+  moderationClosed: false,
 };
 
 afterEach(() => {

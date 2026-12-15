@@ -19,6 +19,29 @@ export interface MessageThread {
   unread: number;
   writable: boolean;
   writableUntil: string | null;
+  /** La cerró la administración tras revisar una denuncia. */
+  moderationClosed: boolean;
+}
+
+/** Motivos de denuncia (lista cerrada, sin texto libre). */
+export type ReportReason = "ACOSO" | "SPAM" | "FRAUDE" | "DATOS_DE_TERCEROS" | "CONTENIDO_INAPROPIADO" | "OTRO";
+
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  ACOSO: "Acoso o insultos",
+  SPAM: "Spam o publicidad",
+  FRAUDE: "Intento de fraude",
+  DATOS_DE_TERCEROS: "Datos personales de terceros",
+  CONTENIDO_INAPROPIADO: "Contenido inapropiado",
+  OTRO: "Otro motivo",
+};
+
+export interface ConversationReport {
+  id: string;
+  reason: ReportReason;
+  status: string;
+  createdAt: string;
+  /** Ya había una denuncia abierta de esta parte. */
+  replayed: boolean;
 }
 
 export interface UnreadMessages {
@@ -38,6 +61,16 @@ export function buyerPostMessage(token: string, body: string): Promise<OrderMess
 
 export function buyerMarkRead(token: string): Promise<void> {
   return apiRequest<void>("POST", "/orders/current/messages/read", undefined, { [TOKEN_HEADER]: token });
+}
+
+export function buyerReport(token: string, reason: ReportReason): Promise<ConversationReport> {
+  return apiRequest<ConversationReport>("POST", "/orders/current/messages/report", { reason }, { [TOKEN_HEADER]: token });
+}
+
+export function bookstoreReport(orderId: string, reason: ReportReason): Promise<ConversationReport> {
+  return apiRequest<ConversationReport>("POST", `/bookstore/orders/${encodeURIComponent(orderId)}/messages/report`, {
+    reason,
+  });
 }
 
 export function bookstoreThread(orderId: string): Promise<MessageThread> {

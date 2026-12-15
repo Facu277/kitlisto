@@ -174,10 +174,11 @@ class SecurityConfiguration {
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/orders", "/api/v1/orders/current/cancel",
                             "/api/v1/orders/current/payments", "/api/v1/orders/current/payments/*/resolve",
                             "/api/v1/orders/link-resend", "/api/v1/orders/current/messages",
-                            "/api/v1/orders/current/messages/read").permitAll();
+                            "/api/v1/orders/current/messages/read", "/api/v1/orders/current/messages/report").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/current/messages").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/conversations", "/api/v1/conversations/current/messages",
                             "/api/v1/conversations/current/read", "/api/v1/conversations/current/close",
+                            "/api/v1/conversations/current/report",
                             "/api/v1/conversations/link-resend").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/conversations/current").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/current").permitAll();

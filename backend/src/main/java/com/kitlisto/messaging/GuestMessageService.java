@@ -36,6 +36,12 @@ public class GuestMessageService {
         return scopes.inTenant(order.tenantId(), () -> threads.post(order, MessagingModels.BUYER, null, body));
     }
 
+    /** Denuncia la conversacion del pedido del enlace (sin texto libre; la otra parte no se entera). */
+    public MessagingModels.Report report(String token, MessagingModels.ReportReason reason) {
+        OrderRef order = resolve(token);
+        return scopes.inTenant(order.tenantId(), () -> threads.report(order, MessagingModels.BUYER, null, reason));
+    }
+
     public void read(String token) {
         OrderRef order = resolve(token);
         scopes.inTenant(order.tenantId(), () -> {

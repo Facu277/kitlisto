@@ -45,12 +45,13 @@ public final class InquiryDtos {
     public record InquiryResponse(UUID id, UUID offerId, String offerTitle, String sellerName, String status,
                                   String buyerName, String buyerEmail, boolean anonymized, Instant createdAt,
                                   Instant lastActivityAt, Instant closedAt, List<MessageResponse> messages, int unread,
-                                  boolean writable) {
+                                  boolean writable, boolean moderationClosed) {
         static InquiryResponse from(InquiryView v) {
             Inquiry i = v.inquiry();
             return new InquiryResponse(i.id(), i.offerId(), i.offerTitle(), i.sellerName(), i.status(), i.buyerName(),
                     i.buyerEmail(), i.anonymized(), i.createdAt(), i.lastActivityAt(), i.closedAt(),
-                    v.messages().stream().map(MessageResponse::from).toList(), v.unread(), i.open());
+                    v.messages().stream().map(MessageResponse::from).toList(), v.unread(), i.open() && !i.moderationClosed(),
+                    i.moderationClosed());
         }
 
         @Override

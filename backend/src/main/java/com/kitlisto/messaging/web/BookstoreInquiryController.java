@@ -6,6 +6,8 @@ import com.kitlisto.messaging.web.InquiryDtos.InquirySummaryResponse;
 import com.kitlisto.messaging.web.InquiryDtos.InquiryUnreadResponse;
 import com.kitlisto.messaging.web.MessageDtos.MessageResponse;
 import com.kitlisto.messaging.web.MessageDtos.PostMessageRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportResponse;
 import com.kitlisto.shared.PageResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -77,6 +79,13 @@ public class BookstoreInquiryController {
     public ResponseEntity<Void> read(@PathVariable UUID id) {
         inquiries.read(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(path = "/{id}/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasAnyRole('BOOKSTORE_OWNER','BOOKSTORE_STAFF')")
+    @Operation(summary = "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)")
+    public ResponseEntity<ReportResponse> report(@PathVariable UUID id, @Valid @RequestBody ReportRequest body) {
+        return ReportResponse.entity(inquiries.report(id, body.reason()));
     }
 
     @PostMapping("/{id}/close")

@@ -58,6 +58,9 @@ public final class ErrorCodes {
     public static final String EMAIL_IN_USE = "EMAIL_IN_USE";
     public static final String INVALID_TENANT_TRANSITION = "INVALID_TENANT_TRANSITION";
     public static final String USER_NOT_MANAGEABLE = "USER_NOT_MANAGEABLE";
+    /** 6b: denuncias y moderacion. */
+    public static final String CONVERSATION_EMPTY = "CONVERSATION_EMPTY";
+    public static final String REPORT_NOT_OPEN = "REPORT_NOT_OPEN";
     public static final String CSRF_INVALID = "CSRF_INVALID";
     public static final String FORBIDDEN = "FORBIDDEN";
     public static final String UNAUTHENTICATED = "UNAUTHENTICATED";

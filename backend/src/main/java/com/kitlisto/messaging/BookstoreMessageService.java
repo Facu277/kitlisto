@@ -36,6 +36,11 @@ public class BookstoreMessageService {
         return threads.post(access.inBoundTenant(orderId), MessagingModels.BOOKSTORE, ctx.userId(), body);
     }
 
+    public MessagingModels.Report report(UUID orderId, MessagingModels.ReportReason reason) {
+        TenantContext ctx = TenantContextHolder.require();
+        return threads.report(access.inBoundTenant(orderId), MessagingModels.BOOKSTORE, ctx.userId(), reason);
+    }
+
     public void read(UUID orderId) {
         threads.read(access.inBoundTenant(orderId), MessagingModels.BOOKSTORE);
     }

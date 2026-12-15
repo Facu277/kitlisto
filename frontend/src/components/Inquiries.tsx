@@ -11,9 +11,11 @@ import {
   bookstoreInquiryClose,
   bookstoreInquiryPost,
   bookstoreInquiryRead,
+  bookstoreInquiryReport,
   buyerInquiryClose,
   buyerInquiryPost,
   buyerInquiryRead,
+  buyerInquiryReport,
   createInquiry,
   currentInquiry,
   INQUIRY_STATUS_LABELS,
@@ -233,6 +235,7 @@ function buyerCalls(token: string): ConversationCalls {
     load: () => currentInquiry(token),
     post: (body) => buyerInquiryPost(token, body),
     read: () => buyerInquiryRead(token),
+    report: (reason) => buyerInquiryReport(token, reason),
   };
 }
 
@@ -501,6 +504,7 @@ export function BookstoreInquiryPanel({ inquiryId }: { inquiryId: string }) {
       load: () => bookstoreInquiry(inquiryId),
       post: (body) => bookstoreInquiryPost(inquiryId, body),
       read: () => bookstoreInquiryRead(inquiryId),
+      report: (reason) => bookstoreInquiryReport(inquiryId, reason),
     }),
     [inquiryId],
   );

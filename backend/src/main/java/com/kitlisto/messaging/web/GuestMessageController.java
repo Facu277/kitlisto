@@ -3,6 +3,8 @@ package com.kitlisto.messaging.web;
 import com.kitlisto.messaging.GuestMessageService;
 import com.kitlisto.messaging.web.MessageDtos.MessageResponse;
 import com.kitlisto.messaging.web.MessageDtos.PostMessageRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportResponse;
 import com.kitlisto.messaging.web.MessageDtos.ThreadResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,6 +51,14 @@ public class GuestMessageController {
                                                 @Valid @RequestBody PostMessageRequest body) {
         return ResponseEntity.status(201).header("Cache-Control", "no-store")
                 .body(MessageResponse.from(messages.post(token, body.body())));
+    }
+
+    @PostMapping(path = "/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("permitAll()")
+    @Operation(summary = "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)")
+    public ResponseEntity<ReportResponse> report(@RequestHeader(TOKEN_HEADER) String token,
+                                                 @Valid @RequestBody ReportRequest body) {
+        return ReportResponse.entity(messages.report(token, body.reason()));
     }
 
     @PostMapping("/read")

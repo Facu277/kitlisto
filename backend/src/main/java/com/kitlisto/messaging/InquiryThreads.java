@@ -40,9 +40,11 @@ class InquiryThreads {
     private final EmailSender email;
     private final AuditLog audit;
     private final Clock clock;
+    private final ConversationReports reports;
 
     InquiryThreads(InquiryRepository inquiries, MessageRepository messages, MembershipDirectory memberships,
-                   EmailSender email, AuditLog audit, Clock clock) {
+                   EmailSender email, AuditLog audit, Clock clock, ConversationReports reports) {
+        this.reports = reports;
         this.inquiries = inquiries;
         this.messages = messages;
         this.memberships = memberships;
@@ -64,6 +66,9 @@ class InquiryThreads {
 
     /** Agrega un mensaje a una consulta abierta (ya bloqueada) y avisa a la otra parte. */
     Message post(Inquiry locked, String side, UUID userId, String body, boolean first) {
+        if (locked.moderationClosed()) {
+            throw MessageThreads.moderationClosed();
+        }
         if (!locked.open()) {
             throw new ConflictException(ErrorCodes.CONVERSATION_CLOSED, "La consulta está cerrada.");
         }
@@ -78,6 +83,10 @@ class InquiryThreads {
         }
         notifyOtherSide(locked, buyer, now);
         return message;
+    }
+
+    MessagingModels.Report report(Inquiry inquiry, String side, UUID userId, MessagingModels.ReportReason reason) {
+        return reports.report(inquiry.tenantId(), inquiry.id(), side, userId, reason);
     }
 
     void markRead(Inquiry inquiry, String side) {

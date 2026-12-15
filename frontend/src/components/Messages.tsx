@@ -8,13 +8,21 @@ import {
   bookstoreThread,
   buyerMarkRead,
   buyerPostMessage,
+  bookstoreReport,
+  buyerReport,
   buyerThread,
   MAX_MESSAGE_LENGTH,
+  REPORT_REASON_LABELS,
+  type ConversationReport,
   type MessageAuthor,
   type OrderMessage,
+  type ReportReason,
 } from "@/lib/messages";
 
 const PRIMARY = "rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-50";
+const SECONDARY = "rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50";
+const MODERATION_CLOSED_TEXT =
+  "La administración de KitListo cerró esta conversación después de revisar una denuncia. Podés seguir leyendo los mensajes, pero ya no se puede escribir.";
 
 function formatDateTime(iso: string): string {
   const date = new Date(iso);
@@ -31,11 +39,13 @@ function api(side: Side) {
         load: () => buyerThread(side.token),
         post: (body: string) => buyerPostMessage(side.token, body),
         read: () => buyerMarkRead(side.token),
+        report: (reason: ReportReason) => buyerReport(side.token, reason),
       }
     : {
         load: () => bookstoreThread(side.orderId),
         post: (body: string) => bookstorePostMessage(side.orderId, body),
         read: () => bookstoreMarkRead(side.orderId),
+        report: (reason: ReportReason) => bookstoreReport(side.orderId, reason),
       };
 }
 
@@ -44,6 +54,8 @@ export interface ConversationCalls {
   load: () => Promise<ConversationThread>;
   post: (body: string) => Promise<OrderMessage>;
   read: () => Promise<void>;
+  /** Denuncia ante la administración (si la conversación admite denuncias). */
+  report?: (reason: ReportReason) => Promise<ConversationReport>;
 }
 
 /** Lo común a la conversación de un pedido y a la de una consulta. */
@@ -52,6 +64,7 @@ export interface ConversationThread {
   unread: number;
   writable: boolean;
   writableUntil?: string | null;
+  moderationClosed?: boolean;
 }
 
 interface ConversationProps {
@@ -194,12 +207,98 @@ export function Conversation({
           </div>
         </form>
       )}
-      {thread && !thread.writable && <p className="text-sm text-slate-600">{closedText}</p>}
+      {thread && !thread.writable && (
+        <p className="text-sm text-slate-600">{thread.moderationClosed ? MODERATION_CLOSED_TEXT : closedText}</p>
+      )}
+      {thread && thread.messages.length > 0 && calls.report && <ReportConversation report={calls.report} />}
       {error && (
         <p role="alert" className="text-red-700">
           {error}
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * Denuncia de la conversación: solo un motivo de la lista (sin texto libre). Antes de confirmar avisa que la
+ * administración podrá leer la conversación. La otra parte no recibe ningún aviso.
+ */
+export function ReportConversation({ report }: { report: (reason: ReportReason) => Promise<ConversationReport> }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<ReportReason | "">("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<ConversationReport | null>(null);
+  const fieldId = useId();
+
+  if (done) {
+    return (
+      <p role="status" className="text-sm text-slate-700">
+        {done.replayed
+          ? "Ya habías denunciado esta conversación; la administración la está revisando."
+          : "Recibimos la denuncia. La administración de KitListo va a revisar la conversación."}
+      </p>
+    );
+  }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={SECONDARY}>
+        Denunciar conversación
+      </button>
+    );
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    if (!reason) return setError("Elegí un motivo.");
+    setSending(true);
+    try {
+      setDone(await report(reason));
+    } catch (err) {
+      setError(errorMessage(err, "No pudimos enviar la denuncia. Intentá de nuevo."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
+      <p className="font-medium">Denunciar conversación</p>
+      <p>
+        Al denunciar, la administración de KitListo podrá leer esta conversación para revisarla. La otra parte no recibe
+        ningún aviso.
+      </p>
+      <label htmlFor={fieldId} className="block font-medium">
+        Motivo
+      </label>
+      <select
+        id={fieldId}
+        value={reason}
+        onChange={(e) => setReason(e.target.value as ReportReason | "")}
+        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+      >
+        <option value="">Elegí un motivo</option>
+        {(Object.keys(REPORT_REASON_LABELS) as ReportReason[]).map((r) => (
+          <option key={r} value={r}>
+            {REPORT_REASON_LABELS[r]}
+          </option>
+        ))}
+      </select>
+      <div className="flex gap-2">
+        <button type="submit" disabled={sending} className={PRIMARY}>
+          {sending ? "Enviando…" : "Enviar denuncia"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className={SECONDARY}>
+          Cancelar
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }

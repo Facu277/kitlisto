@@ -4,6 +4,8 @@ import com.kitlisto.messaging.BookstoreMessageService;
 import com.kitlisto.messaging.MessagingModels.UnreadByOrder;
 import com.kitlisto.messaging.web.MessageDtos.MessageResponse;
 import com.kitlisto.messaging.web.MessageDtos.PostMessageRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportRequest;
+import com.kitlisto.messaging.web.MessageDtos.ReportResponse;
 import com.kitlisto.messaging.web.MessageDtos.ThreadResponse;
 import com.kitlisto.messaging.web.MessageDtos.UnreadResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +46,13 @@ public class BookstoreMessageController {
     @Operation(summary = "Escribe al comprador (solo texto)")
     public ResponseEntity<MessageResponse> post(@PathVariable UUID orderId, @Valid @RequestBody PostMessageRequest body) {
         return ResponseEntity.status(201).body(MessageResponse.from(messages.post(orderId, body.body())));
+    }
+
+    @PostMapping(path = "/api/v1/bookstore/orders/{orderId}/messages/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasAnyRole('BOOKSTORE_OWNER','BOOKSTORE_STAFF')")
+    @Operation(summary = "Denuncia la conversación ante la administración (motivo de una lista; la otra parte no se entera)")
+    public ResponseEntity<ReportResponse> report(@PathVariable UUID orderId, @Valid @RequestBody ReportRequest body) {
+        return ReportResponse.entity(messages.report(orderId, body.reason()));
     }
 
     @PostMapping("/api/v1/bookstore/orders/{orderId}/messages/read")

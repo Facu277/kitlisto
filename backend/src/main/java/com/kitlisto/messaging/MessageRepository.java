@@ -22,7 +22,8 @@ class MessageRepository {
 
     private static final RowMapper<Conversation> CONVERSATION = (rs, n) -> new Conversation(
             rs.getObject("id", UUID.class), rs.getObject("tenant_id", UUID.class), rs.getObject("order_id", UUID.class),
-            rs.getLong("buyer_read_seq"), rs.getLong("bookstore_read_seq"));
+            rs.getLong("buyer_read_seq"), rs.getLong("bookstore_read_seq"),
+            instant(rs.getObject("moderation_closed_at", OffsetDateTime.class)));
 
     private static final RowMapper<Message> MESSAGE = (rs, n) -> new Message(rs.getObject("id", UUID.class),
             rs.getLong("seq"), rs.getString("author"), rs.getString("body"), instant(rs.getObject("created_at", OffsetDateTime.class)));
@@ -42,7 +43,7 @@ class MessageRepository {
     }
 
     Optional<Conversation> find(UUID tenantId, UUID orderId) {
-        return jdbc.sql("SELECT id, tenant_id, order_id, buyer_read_seq, bookstore_read_seq FROM conversation "
+        return jdbc.sql("SELECT id, tenant_id, order_id, buyer_read_seq, bookstore_read_seq, moderation_closed_at FROM conversation "
                         + "WHERE tenant_id = ? AND order_id = ?")
                 .param(tenantId).param(orderId).query(CONVERSATION).optional();
     }
@@ -52,7 +53,7 @@ class MessageRepository {
         jdbc.sql("INSERT INTO conversation (tenant_id, kind, order_id, offer_id, data_origin) VALUES (?, 'ORDER', ?, ?, ?) "
                         + "ON CONFLICT (order_id) DO NOTHING")
                 .param(tenantId).param(orderId).param(offerId).param(SYNTHETIC).update();
-        return jdbc.sql("SELECT id, tenant_id, order_id, buyer_read_seq, bookstore_read_seq FROM conversation "
+        return jdbc.sql("SELECT id, tenant_id, order_id, buyer_read_seq, bookstore_read_seq, moderation_closed_at FROM conversation "
                         + "WHERE tenant_id = ? AND order_id = ? FOR UPDATE")
                 .param(tenantId).param(orderId).query(CONVERSATION).single();
     }
@@ -104,6 +105,10 @@ class MessageRepository {
 
     /** Borra la conversacion de un pedido y sus mensajes (anonimizacion). Devuelve cuantos mensajes borro. */
     int deleteForOrder(UUID tenantId, UUID orderId) {
+        // Las denuncias no frenan el borrado por plazo: se borran con la conversacion (la auditoria guarda metadatos).
+        jdbc.sql("DELETE FROM conversation_report WHERE tenant_id = ? AND conversation_id IN "
+                        + "(SELECT id FROM conversation WHERE tenant_id = ? AND order_id = ?)")
+                .param(tenantId).param(tenantId).param(orderId).update();
         int deleted = jdbc.sql("DELETE FROM message WHERE tenant_id = ? AND conversation_id IN "
                         + "(SELECT id FROM conversation WHERE tenant_id = ? AND order_id = ?)")
                 .param(tenantId).param(tenantId).param(orderId).update();
