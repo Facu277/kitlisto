@@ -42,6 +42,16 @@ public final class ProviderSafetyCheck {
     /** Hosts de base de datos admitidos en local/test/demo (la base corre en la máquina o en el compose). */
     public static final Set<String> ALLOWED_DB_HOSTS = Set.of("localhost", "127.0.0.1", "::1", "postgres");
 
+    /**
+     * Única excepción a {@link #ALLOWED_DB_HOSTS}: la base gestionada de la demo desplegada (Neon). Se habilita solo
+     * nombrando el host de forma explícita (KITLISTO_ALLOWED_DB_HOST), solo con el perfil demo como único perfil,
+     * solo para hosts {@code *.neon.tech} y solo con TLS obligatorio en la URL (sslmode require/verify-ca/verify-full).
+     */
+    public static final String MANAGED_DB_HOST_PROPERTY = "kitlisto.database.managed-host";
+    private static final Pattern NEON_HOST =
+            Pattern.compile("^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+neon\\.tech$");
+    private static final Set<String> TLS_SSL_MODES = Set.of("require", "verify-ca", "verify-full");
+
     // Las claves se comparan normalizadas (ver normalize): el binder de Spring acepta variantes relajadas
     // como spring.ma-il.host, spring.mail[host] o SPRING_MAIL_HOST para la misma propiedad.
     static final String MODE_KEY = "KITLISTOPROVIDERSMODE";
@@ -93,6 +103,20 @@ public final class ProviderSafetyCheck {
             }
         }
 
+        String managedHost = null;
+        String rawManagedHost = safeGet(environment, MANAGED_DB_HOST_PROPERTY);
+        if (rawManagedHost != null && !rawManagedHost.isBlank()) {
+            String candidate = rawManagedHost.trim().toLowerCase(Locale.ROOT);
+            if (effective.length != 1 || !"demo".equals(effective[0])) {
+                violations.add("La propiedad '" + MANAGED_DB_HOST_PROPERTY
+                        + "' solo se admite con el perfil demo como único perfil activo");
+            } else if (!NEON_HOST.matcher(candidate).matches()) {
+                violations.add("La propiedad '" + MANAGED_DB_HOST_PROPERTY + "' solo admite un host de Neon (*.neon.tech)");
+            } else {
+                managedHost = candidate;
+            }
+        }
+
         for (String name : propertyNames(environment)) {
             String normalized = normalize(name);
             String value = safeGet(environment, name);
@@ -109,9 +133,11 @@ public final class ProviderSafetyCheck {
             } else if (NORMALIZED_FORBIDDEN_PREFIXES.stream().anyMatch(normalized::startsWith)) {
                 violations.add("Configuración/credencial de servicio externo detectada: '" + shown + "'");
             } else if (DATABASE_URL_KEYS.contains(normalized)) {
-                if (!isAllowedJdbcUrl(value)) {
+                if (!isAllowedJdbcUrl(value, managedHost)) {
                     violations.add("La propiedad '" + shown + "' debe apuntar a PostgreSQL en "
-                            + new TreeSet<>(ALLOWED_DB_HOSTS) + " (sin PGHOST ni otros hosts)");
+                            + new TreeSet<>(ALLOWED_DB_HOSTS) + " (sin PGHOST ni otros hosts)"
+                            + (managedHost == null ? "" : " o al host gestionado de '" + MANAGED_DB_HOST_PROPERTY
+                                    + "' como único host y con sslmode=require"));
                 }
             } else if (normalized.equals(LOGGING_CONFIG_KEY)) {
                 if (!value.trim().regionMatches(true, 0, "classpath:", 0, "classpath:".length())) {
@@ -145,6 +171,11 @@ public final class ProviderSafetyCheck {
     }
 
     static boolean isAllowedJdbcUrl(String url) {
+        return isAllowedJdbcUrl(url, null);
+    }
+
+    /** @param managedHost host gestionado ya validado (demo, *.neon.tech), o {@code null} si no hay excepción. */
+    static boolean isAllowedJdbcUrl(String url, String managedHost) {
         Matcher matcher = JDBC_POSTGRES_URL.matcher(url.trim());
         if (!matcher.matches()) {
             return false;
@@ -153,7 +184,9 @@ public final class ProviderSafetyCheck {
         if (authority.isEmpty() || authority.contains("@")) {
             return false; // sin host explícito pgjdbc usaría PGHOST del entorno; sin userinfo ambiguo
         }
-        for (String hostPort : authority.split(",", -1)) {
+        String[] hostPorts = authority.split(",", -1);
+        boolean usesManagedHost = false;
+        for (String hostPort : hostPorts) {
             String host;
             String suffix;
             if (hostPort.startsWith("[")) {
@@ -171,25 +204,44 @@ public final class ProviderSafetyCheck {
             if (!suffix.isEmpty() && !HOST_PORT_SUFFIX.matcher(suffix).matches()) {
                 return false;
             }
-            if (!ALLOWED_DB_HOSTS.contains(host.toLowerCase(Locale.ROOT))) {
+            String normalizedHost = host.toLowerCase(Locale.ROOT);
+            if (managedHost != null && managedHost.equals(normalizedHost)) {
+                usesManagedHost = true;
+            } else if (!ALLOWED_DB_HOSTS.contains(normalizedHost)) {
                 return false;
             }
         }
+        if (usesManagedHost && hostPorts.length != 1) {
+            return false; // la base gestionada va sola: sin listas de hosts con failover a otro destino
+        }
+        boolean tlsRequired = false;
         String query = matcher.group(3);
         if (query != null && query.length() > 1) {
             for (String parameter : query.substring(1).split("&")) {
-                String key = parameter.contains("=") ? parameter.substring(0, parameter.indexOf('=')) : parameter;
+                int equals = parameter.indexOf('=');
+                String key = equals < 0 ? parameter : parameter.substring(0, equals);
+                String parameterValue = equals < 0 ? "" : parameter.substring(equals + 1);
                 try {
-                    key = URLDecoder.decode(key, StandardCharsets.UTF_8);
+                    key = URLDecoder.decode(key, StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+                    parameterValue = URLDecoder.decode(parameterValue, StandardCharsets.UTF_8).trim().toLowerCase(Locale.ROOT);
                 } catch (IllegalArgumentException malformed) {
                     return false;
                 }
-                if (DB_URL_HOST_OVERRIDE_PARAMS.contains(key.toLowerCase(Locale.ROOT))) {
+                if (DB_URL_HOST_OVERRIDE_PARAMS.contains(key)) {
                     return false; // pgjdbc permite redefinir el host por parámetro
+                }
+                if (usesManagedHost && key.equals("sslmode")) {
+                    if (!TLS_SSL_MODES.contains(parameterValue)) {
+                        return false; // cualquier sslmode débil (también repetido) invalida la URL
+                    }
+                    tlsRequired = true;
+                }
+                if (usesManagedHost && key.equals("ssl") && parameterValue.equals("false")) {
+                    return false;
                 }
             }
         }
-        return true;
+        return !usesManagedHost || tlsRequired;
     }
 
     /**

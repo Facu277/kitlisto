@@ -2,6 +2,8 @@
 # KITLISTO_AUDIT_HMAC_KEY y KITLISTO_MFA_KEY (>= 32 caracteres cada una) son obligatorias: sin ellas el arranque falla.
 # Cookies __Host-KL_SESSION y __Host-XSRF-TOKEN con Secure: requieren HTTPS (proxy TLS delante de la aplicación).
 server:
+  # Plataformas como Render asignan el puerto con la variable PORT; sin ella, 8080.
+  port: ${PORT:8080}
   # Detrás de un proxy TLS: la IP del cliente (rate limit, auditoría) y el esquema salen de X-Forwarded-* SOLO si la
   # conexión llega desde un proxy de confianza. Por defecto solo loopback; ajustar con KITLISTO_TRUSTED_PROXIES
   # (expresión regular de Tomcat, p. ej. la IP del proxy).

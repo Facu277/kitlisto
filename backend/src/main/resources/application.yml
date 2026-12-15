@@ -7,7 +7,9 @@ spring:
   datasource:
     # Runtime: usuario de aplicación (sin DDL, sujeto a RLS). Nunca el superusuario del contenedor.
     # logServerErrorDetail=false: los mensajes de PSQLException no incluyen el DETAIL del servidor (valores de columnas).
-    url: jdbc:postgresql://${KITLISTO_DB_HOST:localhost}:${KITLISTO_DB_PORT:5434}/${KITLISTO_DB_NAME:kitlisto}?logServerErrorDetail=false
+    # sslmode: "prefer" (por defecto, igual que el driver) sirve para la base local sin TLS; una base gestionada
+    # (p. ej. Neon) exige KITLISTO_DB_SSLMODE=require.
+    url: jdbc:postgresql://${KITLISTO_DB_HOST:localhost}:${KITLISTO_DB_PORT:5434}/${KITLISTO_DB_NAME:kitlisto}?logServerErrorDetail=false&sslmode=${KITLISTO_DB_SSLMODE:prefer}
     username: ${KITLISTO_APP_USER:kitlisto_app}
     password: ${KITLISTO_APP_PASSWORD:kitlisto_app_local_only}
   flyway:
@@ -29,6 +31,10 @@ spring:
     timeout: 30m
 
 kitlisto:
+  database:
+    # Vacío por defecto: la base solo puede estar en localhost/postgres. Única excepción, para la demo desplegada:
+    # el host de Neon (*.neon.tech), solo con perfil demo y con KITLISTO_DB_SSLMODE=require (ver ProviderSafetyCheck).
+    managed-host: ${KITLISTO_ALLOWED_DB_HOST:}
   providers:
     # Único valor admitido en el MVP. Cualquier otro valor aborta el arranque.
     mode: ${KITLISTO_PROVIDERS_MODE:fake}
