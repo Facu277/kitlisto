@@ -9,3 +9,10 @@ useDefault = true
 [allowlist]
 description = "Credenciales de desarrollo/demo local, no reales"
 regexes = ['''kitlisto_local_only''', '''zMKECv2AlDWoX93tFl0Omcgu''']
+# Código de pruebas: usa contraseñas y claves sintéticas a propósito (por ejemplo, para comprobar que el arranque
+# rechaza credenciales de servicios externos). Solo pruebas; el código de producción se sigue escaneando entero.
+paths = [
+  '''(^|/)backend/src/test/''',
+  '''(^|/)frontend/e2e/''',
+  '''(^|/)frontend/src/.*\.test\.tsx?$''',
+]
